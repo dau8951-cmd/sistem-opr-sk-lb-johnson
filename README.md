@@ -6,7 +6,7 @@ Sistem One Page Report (Laporan Satu Muka Surat) untuk guru SK LB Johnson. Satu 
 |---|---|---|
 | `claude-artifact/` | Claude Artifact (storan dikongsi dalam Claude) | Diuji dengan runtime simulasi |
 | `firebase/` | Firebase Hosting + Firestore + log masuk Google | Diuji dengan Firebase emulator, belum dengan projek Firebase sebenar |
-| `cloudflare/` | Cloudflare Pages + Functions + D1, log masuk Cloudflare Access | Diuji dengan D1 tiruan dan token Access sendiri, belum di Cloudflare sebenar. Panduan: `cloudflare/PANDUAN.md` |
+| `cloudflare/` | Cloudflare Pages + Functions + D1, kod sekolah + PIN pentadbir | Diuji dengan D1 tiruan, belum di Cloudflare sebenar. Panduan: `cloudflare/PANDUAN.md` |
 | `apps-script/` | Google Sheets + Drive + Apps Script (akaun DELIMa) | Diuji dengan simulasi. Dalam pemasangan sebenar, bahagian simpan gambar ke Drive masih bermasalah dan sedang disiasat |
 
 Ciri: Dashboard, borang Daftar OPR (termasuk Masa, Kategori/Bidang dengan "+ Tambah baharu"), galeri 4 gambar 4:3, tandatangan elektronik lukisan tangan, JANA OPR (A4 satu muka surat), PDF dan cetak, Rekod (cari, tapis, edit, padam), dan Pengurusan Senarai Pilihan oleh pentadbir.

@@ -7,36 +7,44 @@ const HAD_FOTO = 1400000;   // aksara base64
 class Tolak extends Error {}
 const tolak = (m) => { throw new Tolak('TIDAK_DIBENARKAN: ' + m); };
 
-/* ---------------------------------------------------------------- identiti (Cloudflare Access) */
-let kunciCache = { t: 0, jwks: null };
-const b64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+/* ---------------------------------------------------------------- identiti: kod sekolah + ID peranti + PIN pentadbir */
+const samaSelamat = (a, b) => {
+  a = String(a || ''); b = String(b || '');
+  let d = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+};
 
-async function emelDariAccess(request, env) {
-  // Hanya untuk ujian tempatan (.dev.vars). JANGAN tetapkan ALLOW_DEV_HEADER di production.
-  if (env.ALLOW_DEV_HEADER === '1') return (request.headers.get('x-dev-email') || '').trim().toLowerCase();
+async function sekat(env, ip) {   // had cubaan salah: 15 kali dalam 15 minit bagi setiap alamat IP
+  const r = await env.DB.prepare('SELECT n, t FROM gagal WHERE ip = ?').bind(ip).first();
+  return !!r && r.n >= 15 && Date.now() - r.t < 15 * 60e3;
+}
+async function catatGagal(env, ip) {
+  const r = await env.DB.prepare('SELECT n, t FROM gagal WHERE ip = ?').bind(ip).first();
+  const baru = !r || Date.now() - r.t >= 15 * 60e3;
+  await env.DB.prepare('INSERT INTO gagal (ip, n, t) VALUES (?, 1, ?) ON CONFLICT(ip) DO UPDATE SET n = ?, t = ?')
+    .bind(ip, Date.now(), baru ? 1 : r.n + 1, baru ? Date.now() : r.t).run();
+}
 
-  const jwt = request.headers.get('cf-access-jwt-assertion');
-  if (!jwt || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return '';
-  const [h, p, s] = jwt.split('.');
-  if (!h || !p || !s) return '';
-  const head = JSON.parse(new TextDecoder().decode(b64u(h)));
-  const claim = JSON.parse(new TextDecoder().decode(b64u(p)));
-  const iss = 'https://' + env.ACCESS_TEAM_DOMAIN;
-  if (claim.iss !== iss) return '';
-  const aud = Array.isArray(claim.aud) ? claim.aud : [claim.aud];
-  if (!aud.includes(env.ACCESS_AUD)) return '';
-  if (!claim.exp || claim.exp * 1000 < Date.now()) return '';
-
-  if (!kunciCache.jwks || Date.now() - kunciCache.t > 3600e3) {
-    const r = await fetch(iss + '/cdn-cgi/access/certs');
-    if (!r.ok) return '';
-    kunciCache = { t: Date.now(), jwks: await r.json() };
+// Pulangkan { emel: <ID peranti>, peranan: 'guru'|'admin' }. Lempar ralat jika kod salah.
+async function identiti(request, env) {
+  const ip = request.headers.get('cf-connecting-ip') || 'tempatan';
+  if (!env.KOD_SEKOLAH) throw new Tolak('KOD_BELUM_DITETAPKAN: Pentadbir belum menetapkan KOD_SEKOLAH di Cloudflare.');
+  if (await sekat(env, ip)) throw new Tolak('TERLALU_BANYAK_CUBAAN: Terlalu banyak cubaan salah. Cuba lagi selepas 15 minit.');
+  const kod = request.headers.get('x-kod') || '';
+  if (!samaSelamat(kod.trim().toLowerCase(), String(env.KOD_SEKOLAH).trim().toLowerCase())) {
+    if (kod) await catatGagal(env, ip);
+    throw new Tolak('KOD_SALAH: Kod sekolah tidak betul.');
   }
-  const jwk = (kunciCache.jwks.keys || []).find((k) => k.kid === head.kid);
-  if (!jwk) return '';
-  const kunci = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-  const sah = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', kunci, b64u(s), new TextEncoder().encode(h + '.' + p));
-  return sah ? String(claim.email || '').trim().toLowerCase() : '';
+  const dev = request.headers.get('x-dev') || '';
+  if (!/^[a-f0-9]{32}$/.test(dev)) throw new Tolak('TIADA_PERANTI: ID peranti tidak sah. Muat semula halaman.');
+  let peranan = 'guru';
+  const pin = request.headers.get('x-admin') || '';
+  if (pin) {
+    if (env.ADMIN_PIN && samaSelamat(pin, env.ADMIN_PIN)) peranan = 'admin';
+    else { await catatGagal(env, ip); throw new Tolak('PIN_SALAH: PIN pentadbir tidak betul.'); }
+  }
+  return { emel: dev, peranan };
 }
 
 /* ---------------------------------------------------------------- pangkalan data */
@@ -44,30 +52,14 @@ let siap = false;
 async function sediakan(env) {
   if (!siap) {
     await env.DB.batch([
-      env.DB.prepare('CREATE TABLE IF NOT EXISTS pengguna (emel TEXT PRIMARY KEY, peranan TEXT NOT NULL, ditambah TEXT)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS gagal (ip TEXT PRIMARY KEY, n INTEGER NOT NULL, t INTEGER NOT NULL)'),
       env.DB.prepare('CREATE TABLE IF NOT EXISTS dokumen (koleksi TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, dikemas TEXT, PRIMARY KEY (koleksi, id))'),
       env.DB.prepare('CREATE TABLE IF NOT EXISTS foto (id TEXT PRIMARY KEY, data TEXT NOT NULL, oleh TEXT, dibuat TEXT)'),
       env.DB.prepare('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)')
     ]);
     siap = true;
   }
-  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM pengguna').first();
-  const pemilik = String(env.ADMIN_EMAIL || '').trim().toLowerCase();
-  if (n.n === 0 && pemilik) {
-    await env.DB.prepare('INSERT OR IGNORE INTO pengguna (emel, peranan, ditambah) VALUES (?, ?, ?)').bind(pemilik, 'admin', new Date().toISOString()).run();
-  }
 }
-const perananDari = async (env, emel) => {
-  const r = await env.DB.prepare('SELECT peranan FROM pengguna WHERE emel = ?').bind(emel).first();
-  return r ? (r.peranan === 'admin' ? 'admin' : 'guru') : null;
-};
-async function pengguna(env, emel) {
-  if (!emel) throw new Tolak('TIADA_EMEL: Emel anda tidak dapat dikesan. Log masuk melalui pautan sistem.');
-  const p = await perananDari(env, emel);
-  if (!p) throw new Tolak('TIDAK_DIDAFTAR: Emel ' + emel + ' belum didaftarkan. Minta pentadbir menambahnya.');
-  return { emel, peranan: p };
-}
-const admin = async (env, emel) => { const u = await pengguna(env, emel); if (u.peranan !== 'admin') tolak('Hanya pentadbir.'); return u; };
 const versi = async (env) => { const r = await env.DB.prepare("SELECT v FROM meta WHERE k = 'ver'").first(); return r ? Number(r.v) : 0; };
 const naikVersi = async (env) => {
   await env.DB.prepare("INSERT INTO meta (k, v) VALUES ('ver', '1') ON CONFLICT(k) DO UPDATE SET v = CAST(v AS INTEGER) + 1").run();
@@ -80,13 +72,9 @@ const ambilDok = async (env, k, id) => {
 
 /* ---------------------------------------------------------------- fungsi API */
 const API = {
-  async mula(env, emel) {
-    if (!emel) throw new Tolak('TIADA_EMEL: Emel anda tidak dapat dikesan. Log masuk melalui pautan sistem.');
-    return { emel, peranan: await perananDari(env, emel) };
-  },
+  async mula(env, u) { return { emel: u.emel, peranan: u.peranan }; },
 
-  async muatSemua(env, emel, [verKlien]) {
-    await pengguna(env, emel);
+  async muatSemua(env, u, [verKlien]) {
     const v = await versi(env);
     if (verKlien !== null && verKlien !== undefined && Number(verKlien) === v) return { ver: v, sama: true };
     const out = { ver: v, sama: false, opr: [], pilihan: [], tetapan: [] };
@@ -95,8 +83,8 @@ const API = {
     return out;
   },
 
-  async tulis(env, emel, [op, path, data]) {
-    const u = await pengguna(env, emel), adm = u.peranan === 'admin';
+  async tulis(env, u, [op, path, data]) {
+    const adm = u.peranan === 'admin';
     const p = String(path || '').split('/'), k = p[0], id = p[1];
     if (p.length !== 2 || !KOLEKSI.includes(k) || !/^[A-Za-z0-9_-]{1,100}$/.test(id || '')) tolak('Laluan tidak sah.');
     if (!['set', 'update', 'delete'].includes(op)) tolak('Operasi tidak sah.');
@@ -137,8 +125,7 @@ const API = {
     return { ver: await naikVersi(env) };
   },
 
-  async simpanFoto(env, emel, [dataUrl]) {
-    const u = await pengguna(env, emel);
+  async simpanFoto(env, u, [dataUrl]) {
     const m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(String(dataUrl || ''));
     if (!m) tolak('Hanya gambar JPEG dibenarkan.');
     if (m[1].length > HAD_FOTO) tolak('Gambar terlalu besar.');
@@ -147,36 +134,11 @@ const API = {
     return { id };
   },
 
-  async ambilFoto(env, emel, [id]) {
-    await pengguna(env, emel);
+  async ambilFoto(env, u, [id]) {
     if (!/^f[a-f0-9]{32}$/.test(String(id || ''))) tolak('ID gambar tidak sah.');
     const r = await env.DB.prepare('SELECT data FROM foto WHERE id = ?').bind(id).first();
     if (!r) tolak('Gambar tidak dijumpai.');
     return 'data:image/jpeg;base64,' + r.data;
-  },
-
-  async senaraiGuru(env, emel) {
-    await admin(env, emel);
-    const { results } = await env.DB.prepare('SELECT emel, peranan FROM pengguna ORDER BY ditambah').all();
-    return results.map((x) => ({ emel: x.emel, peranan: x.peranan === 'admin' ? 'admin' : 'guru' }));
-  },
-
-  async tambahGuru(env, emel, [baru]) {
-    await admin(env, emel);
-    baru = String(baru || '').trim().toLowerCase();
-    if (!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(baru)) tolak('Emel tidak sah.');
-    await env.DB.prepare('INSERT OR IGNORE INTO pengguna (emel, peranan, ditambah) VALUES (?, ?, ?)').bind(baru, 'guru', new Date().toISOString()).run();
-    return API.senaraiGuru(env, emel);
-  },
-
-  async buangGuru(env, emel, [sasaran]) {
-    await admin(env, emel);
-    sasaran = String(sasaran || '').trim().toLowerCase();
-    if (sasaran === emel) tolak('Anda tidak boleh membuang akaun sendiri.');
-    const p = await perananDari(env, sasaran);
-    if (p === 'admin') tolak('Pentadbir hanya boleh diubah terus dalam jadual pengguna.');
-    await env.DB.prepare("DELETE FROM pengguna WHERE emel = ? AND peranan != 'admin'").bind(sasaran).run();
-    return API.senaraiGuru(env, emel);
   }
 };
 
@@ -189,8 +151,8 @@ export async function onRequestPost({ request, env, params }) {
   try { const b = await request.json(); args = Array.isArray(b.args) ? b.args : []; } catch (e) { return balas({ err: 'Permintaan tidak sah.' }, 400); }
   try {
     await sediakan(env);
-    const emel = await emelDariAccess(request, env);
-    return balas({ ok: (await API[fn](env, emel, args)) ?? null });
+    const u = await identiti(request, env);
+    return balas({ ok: (await API[fn](env, u, args)) ?? null });
   } catch (e) {
     if (e instanceof Tolak) return balas({ err: e.message });
     console.error(e);

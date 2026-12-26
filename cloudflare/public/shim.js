@@ -29,16 +29,18 @@
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   function gate(html) { root.innerHTML = `<div class="fb-gate"><div class="fb-card"><img src="${LOGO()}" alt="Lencana SK LB Johnson"><h1>SISTEM PENGURUSAN OPR DIGITAL</h1><div style="font-weight:800;color:#0b2a5b;letter-spacing:.04em">SEKOLAH KEBANGSAAN LB JOHNSON</div>${html}</div></div>`; }
 
+  const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+  let dev = LS.get("opr_dev");
+  if (!/^[a-f0-9]{32}$/.test(dev)) { dev = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, "0")).join(""); LS.set("opr_dev", dev); }
   const call = async (fn, args) => {
     let res;
+    const h = { "content-type": "application/json", "x-dev": dev, "x-kod": LS.get("opr_kod") };
+    if (LS.get("opr_pin")) h["x-admin"] = LS.get("opr_pin");
     try {
-      res = await fetch('/api/' + fn, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ args: args || [] }) });
+      res = await fetch('/api/' + fn, { method: 'POST', headers: h, body: JSON.stringify({ args: args || [] }) });
     } catch (e) { throw new Error('Tiada sambungan internet. Cuba lagi.'); }
     let j;
-    try { j = await res.json(); } catch (e) {
-      // Cloudflare Access memulangkan halaman log masuk jika sesi tamat.
-      throw new Error('SESI_TAMAT: Sesi log masuk tamat. Muat semula halaman.');
-    }
+    try { j = await res.json(); } catch (e) { throw new Error('Pelayan tidak memberi jawapan yang betul. Cuba lagi.'); }
     if (j.err) throw new Error(j.err);
     return j.ok;
   };
@@ -117,49 +119,48 @@
   const userApi = { id: async () => cur.email, canEdit: async () => !!cur.admin };
   window.claude = { use: async n => ({ db: dbApi, user: userApi, assets: assetsApi, downloads: downloadsApi })[n] || null };
 
-  /* ---------- pengurusan guru ---------- */
-  async function urusGuru() {
-    const ov = document.createElement("div"); ov.className = "fb-ov";
-    ov.innerHTML = `<div class="fb-panel"><h2>Urus guru yang dibenarkan</h2>
-      <div style="font-size:.85rem;color:#56607a">Masukkan emel DELIMa setiap guru. Hanya emel dalam senarai ini boleh menggunakan sistem.</div>
-      <div style="display:flex;gap:8px;margin:12px 0"><input id="fb-em" type="email" placeholder="cth: cikgu.aminah@moe-dl.edu.my"><button class="fb-btn" id="fb-add">Tambah</button></div>
-      <div id="fb-list">Memuatkan...</div><div class="fb-err" id="fb-e"></div>
-      <div style="margin-top:14px"><button class="fb-btn alt" id="fb-close">Tutup</button></div></div>`;
-    document.body.appendChild(ov);
-    const list = ov.querySelector("#fb-list"), er = ov.querySelector("#fb-e");
-    const lukis = l => {
-      list.innerHTML = l.length ? l.map(x => `<div class="fb-row"><span>${esc(x.emel)}${x.peranan === "admin" ? " <b>(pentadbir)</b>" : ""}</span>${x.peranan === "admin" || x.emel === cur.email ? "" : `<button class="fb-btn alt" data-e="${esc(x.emel)}" style="padding:6px 12px">Buang</button>`}</div>`).join("") : "Tiada.";
-      list.querySelectorAll("button[data-e]").forEach(b => b.onclick = async () => { er.textContent = ""; try { lukis(await call("buangGuru", [b.dataset.e])); } catch (e) { er.textContent = bersih(e.message); } });
-    };
-    try { lukis(await call("senaraiGuru")); } catch (e) { list.textContent = ""; er.textContent = bersih(e.message); }
-    ov.querySelector("#fb-add").onclick = async () => {
-      er.textContent = "";
-      const em = ov.querySelector("#fb-em").value.trim().toLowerCase();
-      try { lukis(await call("tambahGuru", [em])); ov.querySelector("#fb-em").value = ""; } catch (e) { er.textContent = bersih(e.message); }
-    };
-    ov.querySelector("#fb-close").onclick = () => ov.remove();
-  }
+  /* ---------- pentadbir ---------- */
   function pill() {
     const d = document.createElement("div"); d.className = "fb-pill";
-    d.innerHTML = `<span>${esc(cur.email)}${cur.admin ? " (pentadbir)" : ""}</span>${cur.admin ? '<button id="fb-guru">Urus guru</button>' : ""}<button id="fb-keluar">Keluar</button>`;
+    d.innerHTML = cur.admin
+      ? `<span>Pentadbir</span><button id="fb-pin">Keluar pentadbir</button>`
+      : `<span>Guru</span><button id="fb-pin">Pentadbir</button>`;
     document.body.appendChild(d);
-    if (cur.admin) document.getElementById("fb-guru").onclick = urusGuru;
-    document.getElementById("fb-keluar").onclick = () => { location.href = '/cdn-cgi/access/logout'; };
+    document.getElementById("fb-pin").onclick = () => {
+      if (cur.admin) { LS.del("opr_pin"); location.reload(); return; }
+      const p = prompt("Masukkan PIN pentadbir:");
+      if (p) { LS.set("opr_pin", p.trim()); location.reload(); }
+    };
   }
 
   /* ---------- permulaan ---------- */
-  gate(`<p>Menyemak akaun anda...</p>`);
-  (async () => {
+  function mintaKod(mesej) {
+    gate(`<p>Masukkan kod sekolah yang diberi pentadbir. Anda hanya perlu menaipnya sekali pada telefon ini.</p>
+      <input id="fb-kod" type="password" autocomplete="off" autocapitalize="none" placeholder="Kod sekolah" aria-label="Kod sekolah" style="text-align:center">
+      <div style="margin-top:14px"><button class="fb-btn" id="fb-masuk">Masuk</button></div>
+      <div class="fb-err">${esc(mesej || "")}</div>`);
+    const i = document.getElementById("fb-kod");
+    const hantar = () => { if (!i.value.trim()) return; LS.set("opr_kod", i.value.trim()); mula(); };
+    document.getElementById("fb-masuk").onclick = hantar;
+    i.onkeydown = e => { if (e.key === "Enter") hantar(); };
+    i.focus();
+  }
+  async function mula() {
+    gate(`<p>Menyemak...</p>`);
+    if (!LS.get("opr_kod")) return mintaKod("");
     try {
       const m = await call("mula");
-      if (!m.peranan) { gate(`<p>Akaun <b>${esc(m.emel)}</b> belum didaftarkan sebagai guru. Sila minta pentadbir sekolah menambah emel ini, kemudian muat semula halaman.</p>`); return; }
       cur = { email: m.emel, admin: m.peranan === "admin" };
       await muat(true);
       root.innerHTML = ""; pill();
       window.OPR_BOOT();
     } catch (e) {
       const t = bersih(e.message);
-      gate(`<p>${/TIADA_EMEL/.test(t) ? "Emel anda tidak dapat dikesan. Buka sistem melalui pautan rasmi dan log masuk dengan emel DELIMa, kemudian muat semula." : "Sistem tidak dapat dimulakan."}</p><div class="fb-err">${esc(t)}</div>`);
+      if (/KOD_SALAH/.test(t)) { LS.del("opr_kod"); return mintaKod("Kod sekolah tidak betul. Cuba lagi."); }
+      if (/PIN_SALAH/.test(t)) { LS.del("opr_pin"); return mintaKod("PIN pentadbir tidak betul. Masukkan kod sekolah untuk masuk sebagai guru."); }
+      if (/TERLALU_BANYAK/.test(t)) { return gate(`<div class="fb-err">${esc(t.replace(/^[A-Z_]+:\s*/, ""))}</div>`); }
+      gate(`<p>Sistem tidak dapat dimulakan.</p><div class="fb-err">${esc(t.replace(/^[A-Z_]+:\s*/, ""))}</div><div style="margin-top:14px"><button class="fb-btn alt" onclick="location.reload()">Cuba lagi</button></div>`);
     }
-  })();
+  }
+  mula();
 })();

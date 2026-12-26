@@ -7,9 +7,7 @@ binding = "DB"
 database_name = "opr-sklbj"
 database_id = "e434037c-d6b7-4428-944f-e2fcc9740c48"
 
-[vars]
-# Emel pentadbir pertama (dimasukkan sekali sahaja bila jadual pengguna kosong).
-ADMIN_EMAIL = "ISI_EMEL_PENTADBIR@moe-dl.edu.my"
-# Dari Cloudflare Zero Trust > Settings > Custom Pages / Access > Applications.
-ACCESS_TEAM_DOMAIN = "ISI_NAMA_TEAM.cloudflareaccess.com"
-ACCESS_AUD = "ISI_AUD_TAG_DI_SINI"
+# Kod sekolah dan PIN pentadbir BUKAN diletak di sini (fail ini awam).
+# Letak di Cloudflare: Settings > Variables and Secrets, jenis "Secret":
+#   KOD_SEKOLAH  = kod yang guru taip sekali
+#   ADMIN_PIN    = PIN pentadbir
