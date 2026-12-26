@@ -1,0 +1,51 @@
+const makeGas=require('./gasmock');const assert=require('assert');
+const {ctx:g,state:s}=makeGas('admin@moe-dl.edu.my');
+const as=(e,fn,...a)=>{s.email=e;try{return {ok:g[fn](...a)}}catch(x){return {err:x.message}}};
+let n=0;const ok=(c,m)=>{n++;if(!c){console.log('GAGAL',m);process.exitCode=1}};
+let r=as('admin@moe-dl.edu.my','mula');ok(r.ok&&r.ok.peranan==='admin','pemilik=admin');
+r=as('x@moe-dl.edu.my','mula');ok(r.ok.peranan===null,'tak berdaftar');
+ok(as('x@moe-dl.edu.my','muatSemua',null).err,'tak berdaftar tak boleh baca');
+ok(as('','mula').err.includes('TIADA_EMEL'),'tiada emel');
+ok(!as('admin@moe-dl.edu.my','tambahGuru','A@moe-dl.edu.my').err,'tambah guru');
+as('admin@moe-dl.edu.my','tambahGuru','b@moe-dl.edu.my');
+ok(as('a@moe-dl.edu.my','tambahGuru','c@moe-dl.edu.my').err,'guru tak boleh tambah');
+ok(as('a@moe-dl.edu.my','senaraiGuru').err,'guru tak boleh senarai');
+ok(as('admin@moe-dl.edu.my','tambahGuru','bukan emel').err,'emel tak sah');
+const doc=o=>Object.assign({nama:'Prog',target:50,hadir:40,ownerId:'a@moe-dl.edu.my',createdAt:Date.now()},o||{});
+ok(!as('a@moe-dl.edu.my','tulis','set','opr/r1',doc()).err,'a cipta');
+ok(as('a@moe-dl.edu.my','tulis','set','opr/r2',doc({ownerId:'b@moe-dl.edu.my'})).err,'tak boleh palsu owner');
+ok(as('b@moe-dl.edu.my','tulis','set','opr/r1',doc({nama:'curi'})).err,'b tak boleh edit a');
+ok(as('b@moe-dl.edu.my','tulis','update','opr/r1',{nama:'curi'}).err,'b tak boleh update nama');
+ok(!as('b@moe-dl.edu.my','tulis','update','opr/r1',{sigB:{img:'x'},disemak:'B'}).err,'b boleh sign semakan');
+ok(as('b@moe-dl.edu.my','tulis','delete','opr/r1').err,'b tak boleh padam');
+ok(as('a@moe-dl.edu.my','tulis','set','opr/r1',doc({ownerId:'b@moe-dl.edu.my'})).err,'a tak boleh pindah milik');
+ok(!as('a@moe-dl.edu.my','tulis','set','opr/r1',doc({nama:'Baru'})).err,'a edit sendiri');
+let m=as('b@moe-dl.edu.my','muatSemua',null).ok;ok(m.opr.length===1&&m.opr[0].data.nama==='Baru','baca');
+let v=m.ver;ok(as('b@moe-dl.edu.my','muatSemua',v).ok.sama===true,'versi sama');
+// pilihan, tetapan
+ok(!as('a@moe-dl.edu.my','tulis','set','pilihan/p1',{jenis:'kategori',nilai:'X',ownerId:'a@moe-dl.edu.my'}).err,'guru tambah pilihan');
+ok(as('a@moe-dl.edu.my','tulis','delete','pilihan/p1').err,'guru tak boleh padam pilihan');
+ok(as('a@moe-dl.edu.my','tulis','set','tetapan/t1',{jenis:'kategori',nilai:'X',status:'padam'}).err,'guru tak boleh tetapan');
+ok(!as('admin@moe-dl.edu.my','tulis','set','tetapan/t1',{jenis:'kategori',nilai:'X',status:'padam'}).err,'admin tetapan');
+ok(as('admin@moe-dl.edu.my','tulis','set','lain/z',{}).err,'koleksi tak sah');
+ok(as('admin@moe-dl.edu.my','tulis','set','opr/a/b',{}).err,'laluan tak sah');
+// besar: 100k json -> chunk
+const besar=doc({kekuatan:'x'.repeat(100000)});
+ok(!as('a@moe-dl.edu.my','tulis','set','opr/r3',besar).err,'100k chunk ok');
+ok(as('b@moe-dl.edu.my','muatSemua',null).ok.opr.find(x=>x.id==='r3').data.kekuatan.length===100000,'chunk round trip');
+ok(as('a@moe-dl.edu.my','tulis','set','opr/r4',doc({kekuatan:'x'.repeat(200000)})).err,'terlalu besar ditolak');
+ok(Object.keys(s.sheets).includes('Senarai OPR'),'senarai dijana');
+// foto
+const jpg='data:image/jpeg;base64,'+Buffer.from('JPEGDATA').toString('base64');
+let f=as('a@moe-dl.edu.my','simpanFoto',jpg);ok(f.ok&&f.ok.id,'simpan foto');
+ok(as('a@moe-dl.edu.my','ambilFoto',f.ok.id).ok===jpg,'ambil foto sama');
+ok(as('a@moe-dl.edu.my','simpanFoto','data:image/png;base64,AAAA').err,'png ditolak');
+ok(as('x@moe-dl.edu.my','ambilFoto',f.ok.id).err,'tak berdaftar tak boleh ambil foto');
+s.files['LUAR1234567890']={getParents(){let d=false;return{hasNext:()=>!d,next:()=>{d=true;return{getId:()=>'lain'}}}},getBlob(){}};
+ok(as('a@moe-dl.edu.my','ambilFoto','LUAR1234567890').err,'fail luar folder ditolak');
+// buang guru
+ok(as('admin@moe-dl.edu.my','buangGuru','admin@moe-dl.edu.my').err,'tak boleh buang diri');
+ok(!as('admin@moe-dl.edu.my','buangGuru','b@moe-dl.edu.my').err,'buang b');
+ok(as('b@moe-dl.edu.my','muatSemua',null).err,'b disekat selepas dibuang');
+ok(!as('admin@moe-dl.edu.my','tulis','delete','opr/r1').err,'admin padam');
+console.log('semak pelayan:',n,'selesai');

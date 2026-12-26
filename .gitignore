@@ -1,0 +1,7 @@
+node_modules/
+*.zip
+*.pdf
+.env
+.env.*
+firebase-debug.log
+*.log

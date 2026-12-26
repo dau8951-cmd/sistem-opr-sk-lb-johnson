@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- pembantu ----
+    function signed()  { return request.auth != null && request.auth.token.email_verified == true; }
+    function em()      { return request.auth.token.email.lower(); }
+    function isAdmin() { return signed() && exists(/databases/$(database)/documents/admins/$(em())); }
+    function isGuru()  { return isAdmin() || (signed() && exists(/databases/$(database)/documents/guru/$(em()))); }
+    function mine()    { return resource.data.ownerId == request.auth.uid; }
+
+    // ---- senarai pentadbir (diurus dalam Firebase Console sahaja) ----
+    match /admins/{email} {
+      allow read: if signed() && (em() == email || isAdmin());
+      allow write: if false;
+    }
+
+    // ---- senarai guru yang dibenarkan (diurus oleh pentadbir dalam aplikasi) ----
+    match /guru/{email} {
+      allow read: if signed() && (em() == email || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // ---- laporan OPR ----
+    match /opr/{id} {
+      allow read: if isGuru();
+      allow create: if isGuru() && request.resource.data.ownerId == request.auth.uid;
+      allow update: if isGuru() && (
+          isAdmin()
+          || (mine() && request.resource.data.ownerId == resource.data.ownerId)
+          // penyemak (mana-mana guru) hanya boleh menambah tandatangan semakan dan nama penyemak
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sigB', 'disemak'])
+      );
+      allow delete: if isGuru() && (isAdmin() || mine());
+    }
+
+    // ---- pilihan kategori/bidang tambahan oleh guru ----
+    match /pilihan/{id} {
+      allow read: if isGuru();
+      allow create: if isGuru() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // ---- arkib/padam pilihan: pentadbir sahaja ----
+    match /tetapan/{id} {
+      allow read: if isGuru();
+      allow write: if isAdmin();
+    }
+
+    // ---- gambar aktiviti (disimpan sebagai teks base64 yang dikecilkan; tidak perlukan Firebase Storage) ----
+    match /foto/{id} {
+      allow read: if isGuru();
+      allow create: if isGuru() && request.resource.data.ownerId == request.auth.uid
+                    && request.resource.data.d is string && request.resource.data.d.size() < 900000;
+      allow delete: if isAdmin() || (isGuru() && mine());
+      allow update: if false;
+    }
+  }
+}
