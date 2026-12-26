@@ -144,7 +144,7 @@ const API = {
 
 const balas = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
-export async function onRequestPost({ request, env, params }) {
+async function onRequestPost({ request, env, params }) {
   const fn = String(params.fn || '');
   if (!Object.prototype.hasOwnProperty.call(API, fn)) return balas({ err: 'Fungsi tidak dikenali.' }, 404);
   let args = [];
@@ -159,3 +159,14 @@ export async function onRequestPost({ request, env, params }) {
     return balas({ err: 'Ralat pelayan. Cuba lagi.' }, 500);
   }
 }
+
+export default {
+  async fetch(request, env) {
+    const u = new URL(request.url);
+    if (u.pathname.startsWith('/api/')) {
+      if (request.method !== 'POST') return new Response('Kaedah tidak dibenarkan', { status: 405 });
+      return onRequestPost({ request, env, params: { fn: u.pathname.slice(5) } });
+    }
+    return env.ASSETS.fetch(request);
+  }
+};

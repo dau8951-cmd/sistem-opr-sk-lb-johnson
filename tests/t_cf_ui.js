@@ -3,8 +3,8 @@ const PUB='/home/user/sistem-opr-sk-lb-johnson/cloudflare/public/',NM='/home/use
 const cdn={'react.production.min.js':NM+'react/umd/react.production.min.js','react-dom.production.min.js':NM+'react-dom/umd/react-dom.production.min.js','htm.umd.js':NM+'htm/dist/htm.umd.js','html2canvas.min.js':NM+'html2canvas/dist/html2canvas.min.js','jspdf.umd.min.js':NM+'jspdf/dist/jspdf.umd.min.js'};
 const ok=(c,m)=>{console.log((c?'LULUS  ':'GAGAL  ')+m);if(!c)process.exitCode=1};
 (async()=>{
- const {execSync}=require('child_process');execSync('cp "/home/user/sistem-opr-sk-lb-johnson/cloudflare/functions/api/[fn].js" /home/user/t/fn.mjs');
- const {onRequestPost}=await import('/home/user/t/fn.mjs?'+Date.now());
+ const {execSync}=require('child_process');execSync('cp /home/user/sistem-opr-sk-lb-johnson/cloudflare/src/worker.js /home/user/t/fn.mjs');
+ const W=(await import('/home/user/t/fn.mjs?'+Date.now())).default;const onRequestPost=({request,env,params})=>W.fetch(request,{...env,ASSETS:{fetch:async()=>new Response('x')}});
  const D=d1();const env={DB:D,KOD_SEKOLAH:'Johnson2026',ADMIN_PIN:'pin-99'};
  const srv=http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x');
   if(q.method==='POST'&&u.pathname.startsWith('/api/')){const chunks=[];for await(const c of q)chunks.push(c);const res=await onRequestPost({request:new Request('http://x'+q.url,{method:'POST',headers:{'x-kod':q.headers['x-kod']||'','x-dev':q.headers['x-dev']||'','x-admin':q.headers['x-admin']||'','cf-connecting-ip':'1.2.3.4'},body:Buffer.concat(chunks)}),env,params:{fn:u.pathname.slice(5)}});r.writeHead(res.status,{'content-type':'application/json'});return r.end(await res.text())}
