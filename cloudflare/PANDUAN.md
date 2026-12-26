@@ -1,6 +1,6 @@
 # Panduan: Sistem OPR di Cloudflare (Worker + D1)
 
-Cloudflare kini hanya menawarkan Worker (Pages disembunyikan). Projek ini ialah satu Worker yang menghidangkan laman (`public/`) dan API (`src/worker.js`), dengan D1 `opr-sklbj`. Konfigurasi: `wrangler.jsonc`.
+Cloudflare kini hanya menawarkan Worker (Pages disembunyikan). Projek ini ialah satu Worker yang menghidangkan laman (`public/`) dan API (`src/worker.js`), dengan D1 `opr-sklbj`. Konfigurasi: `wrangler.jsonc`. Pangkalan data D1 dicipta automatik oleh Cloudflare semasa deploy pertama (pengikat `DB` tanpa ID), dan jadual dicipta oleh kod pada permintaan pertama.
 
 ## Cara log masuk
 - Guru: kod sekolah, sekali sahaja pada telefon. Pentadbir: butang Pentadbir dan PIN.
