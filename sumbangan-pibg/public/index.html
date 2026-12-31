@@ -16,7 +16,7 @@
 <ol class="langkah" id="langkah"><li>Nama</li><li>Bayaran</li><li>Slip</li></ol>
 <form id="borang" novalidate>
 <fieldset><label class="w">Nama pembayar<input id="nama" autocomplete="name" maxlength="120"></label>
-<label class="w">Nama anak dan kelas<small>Satu baris bagi setiap anak, contohnya Aiman bin Ali, 3 Bestari</small><textarea id="murid" rows="2" maxlength="400"></textarea></label>
+<div class="w" role="group" aria-labelledby="anakT"><b id="anakT">Anak di sekolah ini</b><small class="kecil">Masukkan semua adik-beradik yang masih belajar di sekolah ini.</small><div id="anakW"></div><button type="button" id="tambahAnak">Tambah anak</button></div>
 <label class="w">Nombor WhatsApp<small>Untuk bendahari hantar resit. Boleh dikosongkan.</small><input id="telefon" type="tel" autocomplete="tel" maxlength="20"></label></fieldset>
 <fieldset hidden><label class="w">Jumlah dibayar (RM)<input id="jumlah" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="12"></label>
 <label>Tarikh bayaran<input id="tarikh" type="date"></label><label>Cara bayaran<select id="cara"><option>DuitNow QR</option><option>Pindahan bank</option></select></label>
@@ -40,7 +40,7 @@
 <p class="msg bad" id="b-lMsg" role="alert" style="margin-bottom:16px"></p><ul id="b-senarai"></ul><p class="kosong lekuk" id="b-kosong"></p></section>
 <section class="kad"><h2 id="b-fTajuk">Tambah bayaran</h2><form id="b-borang" class="medan" novalidate style="margin-top:18px">
 <label class="w">Tampal mesej WhatsApp<small>Kalau ibu bapa hantar maklumat melalui WhatsApp</small><textarea id="b-tampal" rows="2"></textarea></label>
-<label class="w">Nama pembayar<input id="b-nama" autocomplete="off"></label><label class="w">Murid dan kelas<input id="b-murid" autocomplete="off"></label>
+<label class="w">Nama pembayar<input id="b-nama" autocomplete="off"></label><label class="w">Murid dan kelas<small>Asingkan setiap anak dengan tanda ;</small><input id="b-murid" autocomplete="off"></label>
 <label class="w">Tujuan<input id="b-tujuan" list="b-senTujuan" autocomplete="off" value="Sumbangan PIBG"><datalist id="b-senTujuan"></datalist></label>
 <label>Jumlah (RM)<input id="b-jumlah" inputmode="decimal" autocomplete="off"></label><label>Tarikh<input id="b-tarikh" type="date"></label>
 <label>Cara<select id="b-cara"><option>DuitNow QR</option><option>Pindahan bank</option><option>Tunai</option></select></label><label>Rujukan<input id="b-ruj" autocomplete="off"></label>

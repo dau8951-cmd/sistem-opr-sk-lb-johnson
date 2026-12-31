@@ -68,3 +68,7 @@ canvas{width:100%;height:auto;display:block;border-radius:12px}#b-gSlip{max-heig
 @media(max-width:900px){.dua,#b-utama .dua{grid-template-columns:minmax(0,1fr)}.kepala{flex-wrap:wrap}nav{width:100%}nav a{flex:1;text-align:center}}
 @media(max-width:480px){fieldset,.alat{grid-template-columns:minmax(0,1fr)}.jumlah .kad{padding:18px}#b-senarai li{padding:18px 16px;grid-template-columns:minmax(0,1fr)}#b-senarai .rm,#b-senarai .tag{text-align:left}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* senarai anak */
+.kecil{display:block;color:var(--soft);font-size:15px}.anak{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:12px}.anak button{min-height:52px;padding:10px 14px}#tambahAnak{margin-top:16px}
+@media(max-width:480px){.anak{grid-template-columns:minmax(0,1fr) auto}.anak label:first-child{grid-column:1/-1}}
+.keluarga{color:var(--bl2);font-weight:700}

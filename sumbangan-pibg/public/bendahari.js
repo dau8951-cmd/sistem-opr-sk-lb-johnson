@@ -31,11 +31,16 @@ $('keluar').onclick=keluar;$('segar').onclick=()=>kerja(segar);
 // ---------- Senarai ----------
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const btn=(t,f,biasa,yakin)=>{const b=el('button',biasa?'':'p',t);b.type='button';b.onclick=()=>{if(yakin&&!b.dataset.y){b.dataset.y=1;b.textContent=yakin;setTimeout(()=>{delete b.dataset.y;b.textContent=t},4000);return}f()};return b};
+// Satu keluarga = berkongsi anak yang sama (nama dan kelas) atau nombor telefon yang sama
+const anak=r=>String(r.murid||'').split(';').map(satu).filter(Boolean),tel=r=>String(r.telefon||'').replace(/\D/g,'').replace(/^60/,'0');
+const kunci=r=>new Set([...anak(r).map(a=>a.toLowerCase()),...(tel(r)?[tel(r)]:[])]);
+const keluarga=r=>{const k=kunci(r);return rows.filter(y=>y.id!==r.id&&y.status!=='batal'&&y.tarikh.slice(0,4)===r.tarikh.slice(0,4)&&[...kunci(y)].some(x=>k.has(x)))};
 function baris(r){
  const li=el('li',r.status),a=el('div'),b=el('div'),c=el('div','acts'),nm=el('p');nm.append(el('b','',r.nama));
- a.append(nm,el('p','s',r.murid),el('p','s',[r.tujuan,tk(r.tarikh),r.cara,r.ruj&&'Ruj. '+r.ruj,r.telefon].filter(Boolean).join(', ')));
+ a.append(nm,el('p','keluarga',anak(r).length?'Keluarga '+anak(r).length+' anak':'Anak belum diisi'),...anak(r).map(x=>el('p','s',x)),el('p','s',[r.tujuan,tk(r.tarikh),r.cara,r.ruj&&'Ruj. '+r.ruj,r.telefon].filter(Boolean).join(', ')));
  const sama=r.ruj&&r.status!=='batal'&&rows.find(y=>y.id!==r.id&&y.status!=='batal'&&y.ruj&&y.ruj.toLowerCase()===r.ruj.toLowerCase());
  if(sama)a.append(el('p','bad','Rujukan sama dengan rekod '+sama.nama+'. Semak dahulu.'));
+ if(r.status!=='batal')keluarga(r).slice(0,3).forEach(y=>a.append(el('p','s','Keluarga sama: '+y.nama+', '+rm(y.sen)+', '+tk(y.tarikh)+(y.resit?', '+y.resit:', belum disahkan'))));
  b.append(el('div','rm',rm(r.sen)),el('div','tag '+r.status,r.resit?r.resit+(r.status==='batal'?', batal':''):LABEL[r.status]));
  if(r.status==='tunggu')c.append(btn('Sahkan, wang sudah masuk',()=>sahkan(r)));else c.append(btn('Lihat resit',()=>resit(r),r.status!=='sah'));
  if(r.slip)c.append(btn('Lihat slip',()=>kerja(()=>lihatSlip(r)),1));
@@ -55,7 +60,7 @@ function lukis(){
  $('bar').replaceChildren(...K.map(([k,v])=>{const d=el('div'),p=el('p'),i=el('i');p.append(el('span','',k),el('b','',rm(v)));i.style.width=Math.max(3,v/K[0][1]*100)+'%';d.append(p,i);return d}));
  $('senTujuan').replaceChildren(...[...new Set([TUJUAN,...rows.map(r=>r.tujuan)])].map(x=>{const o=el('option');o.value=x;return o}));
  const q=$('cari').value.toLowerCase().trim(),st=$('status').value;
- const L=ada.filter(r=>(!st||r.status===st)&&(!q||[r.nama,r.murid,r.ruj,r.resit,r.tujuan].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.dicipta-a.dicipta);
+ const L=ada.filter(r=>(!st||r.status===st)&&(!q||[r.nama,r.murid,r.telefon,r.ruj,r.resit,r.tujuan].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.dicipta-a.dicipta);
  $('kosong').hidden=!!L.length;$('kosong').textContent=rows.length?'Tiada rekod yang sepadan dengan tahun, status atau carian ini.':'Belum ada rekod. Slip yang dihantar ibu bapa akan muncul di sini.';
  $('senarai').replaceChildren(...L.slice(0,200).map(baris));
  if(L.length>200)$('senarai').append(el('li','','200 rekod terbaru dipaparkan. Guna carian untuk rekod lain.'))}
@@ -97,7 +102,7 @@ async function resit(r){kini=r;$('dMsg').textContent='';$('waResit').hidden=r.st
  const c=$('resit'),x=c.getContext('2d'),M='Sora,Arial,sans-serif',B='Figtree,Arial,sans-serif',G='#0b1530';
  const[lg,cp]=await Promise.all([gmb(self.LOGO||'logo.png'),cop&&gmb(URL.createObjectURL(cop)),document.fonts.load('700 40px Sora'),document.fonts.load('500 28px Figtree'),document.fonts.load('700 28px Figtree')].map(p=>Promise.resolve(p).catch(()=>null)));
  const wrap=(t,w)=>{const o=[];let l='';for(const k of String(t||'-').split(' ')){if(l&&x.measureText(l+' '+k).width>w){o.push(l);l=k}else l=l?l+' '+k:k}o.push(l);return o};
- const D=[['Diterima daripada',r.nama],['Murid',r.murid],['Tujuan',r.tujuan],['Ringgit',perkataan(r.sen)],['Tarikh bayaran',tk(r.tarikh)],['Cara dan rujukan',[r.cara,r.ruj].filter(Boolean).join(', ')]];
+ const D=[['Diterima daripada',r.nama],['Murid ('+anak(r).length+' anak)',r.murid],['Tujuan',r.tujuan],['Ringgit',perkataan(r.sen)],['Tarikh bayaran',tk(r.tarikh)],['Cara dan rujukan',[r.cara,r.ruj].filter(Boolean).join(', ')]];
  x.font='700 28px '+B;const W=D.map(([k,v])=>[k,wrap(v,820)]),tinggi=W.reduce((n,[,l])=>n+l.length*36+18,0);
  c.width=1240;c.height=620+tinggi;
  x.fillStyle='#fff';x.fillRect(0,0,1240,c.height);const g=x.createLinearGradient(0,0,1240,220);g.addColorStop(0,'#080d1a');g.addColorStop(1,'#163a94');x.fillStyle=g;x.fillRect(0,0,1240,220);x.fillStyle='#2f74ff';x.fillRect(0,220,1240,8);
@@ -115,8 +120,8 @@ const muatTurun=(nama,b)=>{const a=el('a'),u=URL.createObjectURL(b);a.href=u;a.d
 $('muat').onclick=()=>$('resit').toBlob(b=>{muatTurun(kini.resit+'.png',b);$('dMsg').textContent='Lampirkan fail resit ini dalam chat WhatsApp pembayar.'});
 $('waResit').onclick=()=>open('https://wa.me/'+String(kini.telefon||'').replace(/\D/g,'').replace(/^0/,'60')+'?text='+encodeURIComponent('Terima kasih. Ini resit '+kini.resit+' untuk bayaran '+rm(kini.sen)+', '+kini.tujuan+'.'),'_blank','noopener');
 $('csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
- const isi=pilihan().sort((a,b)=>a.tarikh.localeCompare(b.tarikh)).map(r=>[r.resit,LABEL[r.status],tk(r.tarikh),r.nama,r.telefon,r.murid,r.tujuan,(r.sen/100).toFixed(2),r.cara,r.ruj,r.oleh,tk(r.disah)]);
- const t='\ufeff'+[['No. resit','Status','Tarikh bayaran','Nama pembayar','Telefon','Murid dan kelas','Tujuan','Jumlah (RM)','Cara','Rujukan','Disahkan oleh','Tarikh resit'],...isi].map(l=>l.map(q).join(',')).join('\r\n');
+ const isi=pilihan().sort((a,b)=>a.tarikh.localeCompare(b.tarikh)).map(r=>[r.resit,LABEL[r.status],tk(r.tarikh),r.nama,r.telefon,anak(r).length,r.murid,r.tujuan,(r.sen/100).toFixed(2),r.cara,r.ruj,r.oleh,tk(r.disah)]);
+ const t='\ufeff'+[['No. resit','Status','Tarikh bayaran','Nama pembayar','Telefon','Bilangan anak','Murid dan kelas','Tujuan','Jumlah (RM)','Cara','Rujukan','Disahkan oleh','Tarikh resit'],...isi].map(l=>l.map(q).join(',')).join('\r\n');
  muatTurun('rekod-bayaran-pibg-'+(tahun||'semua')+'.csv',new Blob([t],{type:'text/csv'}))};
 
 $('tarikh').value=hari();lukis();

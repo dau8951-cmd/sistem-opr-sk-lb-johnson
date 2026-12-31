@@ -1,18 +1,24 @@
 {
 // TETAPAN: tambah tujuan bayaran di sini. WA = nombor bendahari, format 60123456789 (dipakai kalau borang tak dapat dihantar).
 const TUJUAN=['Sumbangan PIBG'],WA='';
-const $=i=>document.getElementById(i),F=['nama','murid','telefon','jumlah','tarikh','cara','tujuan','lain','ruj'],pad=n=>String(n).padStart(2,'0'),satu=s=>s.replace(/\s+/g,' ').trim(),set=[...$('borang').querySelectorAll('fieldset')];
+const $=i=>document.getElementById(i),F=['nama','telefon','jumlah','tarikh','cara','tujuan','lain','ruj'],pad=n=>String(n).padStart(2,'0'),satu=s=>s.replace(/\s+/g,' ').trim(),set=[...$('borang').querySelectorAll('fieldset')];
 let kini=0,slip=null,sibuk=false;
 $('tujuan').replaceChildren(...[...TUJUAN,'Lain-lain'].map(t=>new Option(t,t)));
 const hari=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};$('tarikh').value=hari();
 const sen=()=>{const j=$('jumlah').value.replace(/rm|,|\s/gi,'');return /^\d+(\.\d{1,2})?$/.test(j)?Math.round(+j*100):0},rm=s=>'RM'+(s/100).toLocaleString('en-MY',{minimumFractionDigits:2}),tkh=()=>$('tarikh').value.split('-').reverse().join('/');
-const anak=()=>$('murid').value.split('\n').map(satu).filter(Boolean),tuju=()=>$('tujuan').value==='Lain-lain'?satu($('lain').value):$('tujuan').value;
-const papar=()=>{$('lainW').hidden=$('tujuan').value!=='Lain-lain';$('sJumlah').textContent=rm(sen());$('sNama').textContent=[satu($('nama').value),anak().join('; ')].filter(Boolean).join(' untuk ')||'Isi borang di bawah';$('sTarikh').textContent=[tuju(),tkh(),$('cara').value].filter(Boolean).join(', ')};
+const baris=()=>[...$('anakW').children].map(d=>[...d.querySelectorAll('input')].map(i=>satu(i.value.replace(/[;,]/g,' ')))),anak=()=>baris().filter(([n,k])=>n&&k).map(([n,k])=>n+', '+k),tuju=()=>$('tujuan').value==='Lain-lain'?satu($('lain').value):$('tujuan').value;
+const papar=()=>{$('lainW').hidden=$('tujuan').value!=='Lain-lain';$('sJumlah').textContent=rm(sen());$('sNama').textContent=[satu($('nama').value),anak().length&&anak().length+' anak'].filter(Boolean).join(', ')||'Isi borang di bawah';$('sTarikh').textContent=[tuju(),tkh(),$('cara').value].filter(Boolean).join(', ')};
 const pergi=n=>{kini=n;set.forEach((s,i)=>s.hidden=i!==n);[...$('langkah').children].forEach((l,i)=>{l.className=i===n?'kini':i<n?'siap':'';i===n?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')});$('undur').hidden=!n;$('terus').textContent=n===2?'Hantar kepada PIBG':'Seterusnya';$('ralat').textContent=''};
-const SEMAK=[()=>[[satu($('nama').value),'nama','Isi nama pembayar.'],[anak().length,'murid','Isi nama anak dan kelas.']],()=>[[sen(),'jumlah','Isi jumlah dalam RM, contohnya 25 atau 25.50.'],[$('tarikh').value,'tarikh','Pilih tarikh bayaran.'],[tuju(),'lain','Nyatakan tujuan bayaran.']],()=>[[slip,'slip','Lampirkan slip bayaran.']]];
+const SEMAK=[()=>[[satu($('nama').value),'nama','Isi nama pembayar.'],[anak().length&&baris().every(([n,k])=>!n===!k),'anak1','Isi nama dan kelas bagi setiap anak.']],()=>[[sen(),'jumlah','Isi jumlah dalam RM, contohnya 25 atau 25.50.'],[$('tarikh').value,'tarikh','Pilih tarikh bayaran.'],[tuju(),'lain','Nyatakan tujuan bayaran.']],()=>[[slip,'slip','Lampirkan slip bayaran.']]];
 const lulus=n=>{const x=SEMAK[n]().find(k=>!k[0]);if(!x)return true;pergi(n);$('ralat').textContent=x[2];$(x[1]).focus();return false};
 const copy=async(b,t)=>{const o=b.dataset.o||(b.dataset.o=b.textContent);try{await navigator.clipboard.writeText(t);b.textContent='Sudah disalin'}catch{b.textContent='Tekan lama pada teks'}setTimeout(()=>b.textContent=o,2500)};
 $('salinAkaun').onclick=e=>copy(e.currentTarget,'1102133373');$('salin').onclick=e=>copy(e.currentTarget,$('mesej').textContent);
+// Senarai anak: satu baris bagi setiap anak, sehingga 10
+let bil=0;
+const tambahAnak=()=>{const d=document.createElement('div'),n=++bil;d.className='anak';for(const[t,i,m]of[['Nama anak','anak'+n,90],['Kelas','kelas'+n,30]]){const l=document.createElement('label'),x=document.createElement('input');l.textContent=t;x.id=i;x.maxLength=m;x.autocomplete='off';l.append(x);d.append(l)}
+ if($('anakW').children.length){const b=document.createElement('button');b.type='button';b.textContent='Buang';b.setAttribute('aria-label','Buang anak ini');b.onclick=()=>{d.remove();$('tambahAnak').hidden=false;papar()};d.append(b)}
+ $('anakW').append(d);$('tambahAnak').hidden=$('anakW').children.length>=10;return d};
+tambahAnak();$('tambahAnak').onclick=()=>tambahAnak().querySelector('input').focus();
 $('undur').onclick=()=>pergi(kini-1);$('borang').addEventListener('input',papar);
 const b64=b=>new Promise((a,z)=>{const r=new FileReader;r.onload=()=>a(r.result.split(',')[1]);r.onerror=z;r.readAsDataURL(b)});
 async function ambil(f){if(!f)return;slip=null;$('ralat').textContent='';$('pra').hidden=true;$('slipT').textContent='Menyediakan slip...';

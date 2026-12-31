@@ -60,7 +60,7 @@ function github(env) {
 }
 
 function semak(b) {
-  const r = { nama: satu(b.nama, 120), murid: satu(b.murid, 400), telefon: satu(b.telefon, 20).replace(/[^\d+]/g, ''), tujuan: satu(b.tujuan, 120), sen: Number(b.sen), tarikh: satu(b.tarikh, 10), cara: satu(b.cara, 30), ruj: satu(b.ruj, 60) };
+  const r = { nama: satu(b.nama, 120), murid: satu(b.murid, 1300), telefon: satu(b.telefon, 20).replace(/[^\d+]/g, ''), tujuan: satu(b.tujuan, 120), sen: Number(b.sen), tarikh: satu(b.tarikh, 10), cara: satu(b.cara, 30), ruj: satu(b.ruj, 60) };
   if (!r.nama) throw new Ralat(400, 'Isi nama pembayar.');
   if (!r.tujuan) throw new Ralat(400, 'Isi tujuan bayaran.');
   if (!Number.isInteger(r.sen) || r.sen <= 0 || r.sen > 1e8) throw new Ralat(400, 'Jumlah tidak sah.');
@@ -118,7 +118,7 @@ async function laluan(req, env) {
     if (env.HAD_BORANG && !(await env.HAD_BORANG.limit({ key: ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
     const b = await badan();
     if (b.laman) return json({ id: '' }); // perangkap bot
-    if (!satu(b.murid, 400)) throw new Ralat(400, 'Isi nama murid dan kelas.');
+    if (!satu(b.murid, 1300)) throw new Ralat(400, 'Isi nama murid dan kelas.');
     return json({ id: (await tambah(gh, b, 'borang')).id }, 201);
   }
   // Semua laluan di bawah untuk bendahari sahaja.
