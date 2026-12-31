@@ -36,7 +36,7 @@ $('borang').onsubmit=async e=>{e.preventDefault();if(sibuk||!lulus(kini))return;
  sibuk=true;$('terus').disabled=true;$('terus').textContent='Menghantar...';let r,j;
  try{r=await fetch('/api/bayar',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...d,slip})});j=await r.json()}catch{}
  sibuk=false;$('terus').disabled=false;$('terus').textContent='Hantar kepada PIBG';
- if(r?.ok&&j?.id)return tamat('Terima kasih, slip dah sampai','Rujukan penghantaran anda '+j.id+'. Bendahari akan semak akaun sebelum keluarkan resit.');
+ if(r?.ok&&j?.id)return tamat('Terima kasih atas sumbangan dan bayaran anda','Slip anda sudah diterima. Rujukan penghantaran '+j.id+'. Bendahari akan semak akaun sebelum keluarkan resit.');
  if(j?.ralat&&r.status<500){$('ralat').textContent=j.ralat;return}
  tamat('Satu langkah lagi','Borang tak dapat dihantar terus sekarang. Hantar mesej ini kepada bendahari melalui WhatsApp dan lampirkan slip dalam chat yang sama.',['PENGESAHAN BAYARAN PIBG SKLBJ','Nama pembayar: '+d.nama,'Murid: '+d.murid,'Telefon: '+(satu(d.telefon)||'-'),'Tujuan: '+d.tujuan,'Jumlah: RM'+(d.sen/100).toFixed(2),'Tarikh bayaran: '+tkh(),'Cara: '+d.cara,'Rujukan: '+(d.ruj||'-')].join('\n'))};
 $('baru').onclick=()=>{for(const i of['jumlah','ruj','lain'])$(i).value='';$('slip').value='';slip=null;$('pra').hidden=true;$('slipT').textContent='Pilih gambar atau PDF slip';$('slipN').textContent='Gambar besar akan dikecilkan secara automatik';$('siap').hidden=true;$('borangSek').hidden=false;pergi(0);papar();$('borangSek').scrollIntoView()};
