@@ -1,18 +1,22 @@
 // Ujian API. Jalankan: npm run uji
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { pelayan, fail, konflik } from './github-tiruan.mjs';
+import { pelayan, fail, konflik, mesej, gagalWa } from './github-tiruan.mjs';
 await new Promise(r => pelayan.listen(9911, '127.0.0.1', r));
-const w = spawn('npx', ['wrangler', 'dev', '--port', '8799', '--var', 'GITHUB_TOKEN:token-ujian', 'KOD_BENDAHARI:kod-ujian-1234', 'GITHUB_API:http://127.0.0.1:9911'], { detached: true, stdio: 'ignore', env: { ...process.env, HTTP_PROXY: '', HTTPS_PROXY: '', http_proxy: '', https_proxy: '' } });
+const w = spawn('npx', ['wrangler', 'dev', '--port', '8799', '--var', 'WA_TOKEN:x', 'WA_PHONE_ID:1', 'WA_API:http://127.0.0.1:9911', 'GITHUB_TOKEN:token-ujian', 'KOD_BENDAHARI:kod-ujian-1234', 'GITHUB_API:http://127.0.0.1:9911'], { detached: true, stdio: 'ignore', env: { ...process.env, HTTP_PROXY: '', HTTPS_PROXY: '', http_proxy: '', https_proxy: '' } });
 const U = 'http://127.0.0.1:8799';
 const minta = async (p, isi, kod = 'kod-ujian-1234') => { const r = await fetch(U + '/api/' + p, { method: isi ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + kod, ...(isi && { 'content-type': 'application/json' }) }, body: isi && JSON.stringify(isi) }); return { s: r.status, j: await r.json().catch(() => null) }; };
 const THN = new Date(Date.now() + 8 * 36e5).getUTCFullYear();
 let ok = 0; const semak = (n, f) => { f(); ok++; console.log('lulus:', n); };
 try {
   for (let i = 0; ; i++) { try { await fetch(U); break; } catch { if (i > 60) throw Error('wrangler tak hidup'); await new Promise(r => setTimeout(r, 400)); } }
-  const b = { nama: 'Contoh A', murid: 'Murid A, 3 Bestari', tujuan: 'Sumbangan PIBG', sen: 5000, tarikh: '2027-01-02', cara: 'DuitNow QR', ruj: 'T1', slip: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]).toString('base64') };
-  let r = await minta('bayar', b, ''); const A = r.j.id;
+  const b = { nama: 'Contoh A', hubungan: 'Abang atau kakak', murid: 'Murid A, 3 Bestari', tujuan: 'Sumbangan PIBG', sen: 5000, tarikh: '2027-01-02', cara: 'DuitNow QR', ruj: 'T1', telefon: '012-555 0100', slip: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]).toString('base64') };
+  let r = await minta('bayar', b, ''); assert.equal(r.j.wa, true); const A = r.j.id, KA = A + '.' + r.j.kunci;
   semak('borang disimpan bersama slip', () => { assert.equal(r.s, 201); assert.ok(fail.has(`rekod/${A}.json`) && fail.has(`slip/${A}.jpg`)); });
+  r = await minta('resit/' + KA, null, ''); semak('ibu bapa nampak status tanpa cop', () => { assert.equal(r.j.status, 'tunggu'); assert.ok(!r.j.cop); });
+  r = await minta('resit/' + A + '.' + '0'.repeat(32), null, ''); semak('kunci resit salah ditolak', () => assert.equal(r.s, 404));
+  r = await minta('bayar', { ...b, telefon: '123' }, ''); semak('nombor telefon salah ditolak', () => assert.equal(r.s, 400));
+  fail.set('cop.png', Buffer.from('cop'));
   fail.set('rekod/lama.json', Buffer.from(JSON.stringify({ id: 'lama', status: 'sah', resit: 'PIBG2020-0099' })));
   konflik.n = 2; r = await minta('bayar', { ...b, ruj: 'T2', slip: undefined }, ''); const B = r.j.id;
   semak('cuba semula bila commit serentak', () => assert.equal(r.s, 201));
@@ -23,6 +27,11 @@ try {
   r = await minta('rekod'); semak('bendahari nampak rekod', () => assert.equal(r.j.rekod.length, 3));
   const [x, y] = await Promise.all([minta('sahkan/' + A, { oleh: 'Bendahari' }), minta('sahkan/' + B, { oleh: 'Bendahari' })]);
   semak('dua pengesahan serentak dapat nombor berlainan, bermula semula ikut tahun', () => { assert.deepEqual([x.s, y.s], [200, 200]); assert.deepEqual([x.j.resit, y.j.resit].sort(), [`PIBG${THN}-0001`, `PIBG${THN}-0002`]); });
+  semak('resit dihantar automatik ke WhatsApp', () => { assert.equal(x.j.hantar, 'dihantar'); assert.equal(mesej.length, 2); const m = mesej.find(m => m.template.components[1].parameters[0].text === KA); assert.equal(m.to, '60125550100'); assert.equal(m.template.components[0].parameters[1].text, x.j.resit); });
+  r = await minta('resit/' + KA, null, ''); semak('ibu bapa dapat resit bercop, tanpa telefon dan kunci', () => { assert.equal(r.j.resit, x.j.resit); assert.ok(r.j.cop); assert.equal(r.j.hubungan, 'Abang atau kakak'); assert.ok(!('telefon' in r.j) && !('kunci' in r.j)); });
+  gagalWa.ya = true; r = await minta('hantar/' + A, {}); semak('gagal hantar dilaporkan, resit kekal sah', () => { assert.equal(r.j.hantar, 'gagal'); assert.equal(r.j.status, 'sah'); });
+  gagalWa.ya = false; r = await minta('hantar/' + A, {}); semak('hantar semula', () => assert.equal(r.j.hantar, 'dihantar'));
+  r = await minta('hantar/' + A, {}, ''); semak('hantar terkunci tanpa kod', () => assert.equal(r.s, 401));
   r = await minta('edit/' + A, b); semak('rekod sah tak boleh diedit', () => assert.equal(r.s, 409));
   r = await minta('padam/' + A, {}); semak('rekod sah tak boleh dipadam', () => assert.equal(r.s, 409));
   r = await minta('batal/' + A, {}); semak('resit boleh dibatalkan', () => assert.equal(r.j.status, 'batal'));

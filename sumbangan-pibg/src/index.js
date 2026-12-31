@@ -3,6 +3,7 @@
 //   slip/<id>.jpg     gambar atau PDF slip
 //   resit/<no>.json   penanda supaya nombor resit tidak berulang
 //   cop.png           cop PIBG, dihantar kepada bendahari yang sudah log masuk sahaja
+import { hantarResit, nombor } from './hantar.js';
 
 class Ralat extends Error { constructor(kod, pesan) { super(pesan); this.kod = kod; } }
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
@@ -11,6 +12,7 @@ const keB64 = s => { let o = ''; for (const b of new TextEncoder().encode(s)) o 
 const dariB64 = s => new TextDecoder().decode(bait(s.replace(/\s/g, '')));
 const satu = (v, max) => String(v ?? '').replace(/[\s\u0000-\u001f]+/g, ' ').trim().slice(0, max);
 const hariIni = () => new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10); // waktu Malaysia
+const rawak = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
 const ID = /^[0-9]{8}-[a-f0-9]{10}$/;
 
 function github(env) {
@@ -60,7 +62,7 @@ function github(env) {
 }
 
 function semak(b) {
-  const r = { nama: satu(b.nama, 120), murid: satu(b.murid, 1300), telefon: satu(b.telefon, 20).replace(/[^\d+]/g, ''), tujuan: satu(b.tujuan, 120), sen: Number(b.sen), tarikh: satu(b.tarikh, 10), cara: satu(b.cara, 30), ruj: satu(b.ruj, 60) };
+  const r = { nama: satu(b.nama, 120), murid: satu(b.murid, 1300), hubungan: satu(b.hubungan, 30), telefon: satu(b.telefon, 20).replace(/[^\d+]/g, ''), tujuan: satu(b.tujuan, 120), sen: Number(b.sen), tarikh: satu(b.tarikh, 10), cara: satu(b.cara, 30), ruj: satu(b.ruj, 60) };
   if (!r.nama) throw new Ralat(400, 'Isi nama pembayar.');
   if (!r.tujuan) throw new Ralat(400, 'Isi tujuan bayaran.');
   if (!Number.isInteger(r.sen) || r.sen <= 0 || r.sen > 1e8) throw new Ralat(400, 'Jumlah tidak sah.');
@@ -81,13 +83,19 @@ async function samaKod(a, b) {
 }
 async function tambah(gh, b, sumber) {
   const r = semak(b), jenis = semakSlip(b.slip);
-  const id = hariIni().replace(/-/g, '') + '-' + [...crypto.getRandomValues(new Uint8Array(5))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const id = hariIni().replace(/-/g, '') + '-' + rawak(5);
   if (jenis) await gh.cipta(`slip/${id}.${jenis}`, b.slip, 'Slip ' + id);
-  const rekod = { id, ...r, slip: jenis, sumber, status: 'tunggu', dicipta: Date.now() };
+  const rekod = { id, kunci: rawak(16), ...r, slip: jenis, sumber, status: 'tunggu', dicipta: Date.now() };
   await gh.cipta(`rekod/${id}.json`, keB64(JSON.stringify(rekod, null, 1)), 'Bayaran ' + id);
   return rekod;
 }
-async function sahkan(gh, id, oleh) {
+// Simpan status penghantaran. Kalau commit ini gagal, resit tetap sah.
+async function hantar(gh, env, r, sha, asal) {
+  const baru = { ...r, hantar: await hantarResit(env, r, asal) };
+  try { await gh.kemas(`rekod/${r.id}.json`, baru, sha, 'Hantar ' + r.resit); } catch (e) { console.error(e?.message); }
+  return baru;
+}
+async function sahkan(gh, env, id, oleh, asal) {
   if (!oleh) throw new Ralat(400, 'Isi nama pengesah dahulu.');
   const f = await gh.baca(`rekod/${id}.json`);
   if (!f) throw new Ralat(404, 'Rekod tidak dijumpai.');
@@ -99,8 +107,8 @@ async function sahkan(gh, id, oleh) {
     // Fail resit hanya boleh dicipta sekali, jadi dua bendahari tak akan dapat nombor sama.
     if (!await gh.cipta(p, keB64(JSON.stringify({ id })), 'Resit ' + no) && (await gh.baca(p))?.data.id !== id) continue;
     const baru = { ...f.data, status: 'sah', resit: no, oleh, disah: hariIni() };
-    await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Sahkan ' + no);
-    return baru;
+    const d = await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Sahkan ' + no);
+    return hantar(gh, env, baru, d.content.sha, asal);
   }
   throw new Ralat(503, 'Nombor resit sedang digunakan. Cuba lagi.');
 }
@@ -119,7 +127,18 @@ async function laluan(req, env) {
     const b = await badan();
     if (b.laman) return json({ id: '' }); // perangkap bot
     if (!satu(b.murid, 1300)) throw new Ralat(400, 'Isi nama murid dan kelas.');
-    return json({ id: (await tambah(gh, b, 'borang')).id }, 201);
+    if (!nombor(b.telefon)) throw new Ralat(400, 'Isi nombor WhatsApp yang betul, contohnya 012-345 6789.');
+    const r = await tambah(gh, b, 'borang');
+    return json({ id: r.id, kunci: r.kunci, wa: !!((env.WA_TOKEN && env.WA_PHONE_ID) || env.WASENDER_KEY) }, 201);
+  }
+  // Resit untuk ibu bapa: pautan ada kunci rawak 128-bit, jadi tak boleh diteka.
+  if (apa === 'resit' && req.method === 'GET') {
+    if (env.HAD_BENDAHARI && !(await env.HAD_BENDAHARI.limit({ key: 'resit' + ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
+    const [rid, k] = String(id).split('.'), f = ID.test(rid) && /^[a-f0-9]{32}$/.test(k || '') && await gh.baca(`rekod/${rid}.json`);
+    if (!f || !f.data.kunci || !await samaKod(k, f.data.kunci)) throw new Ralat(404, 'Pautan resit ini tidak dijumpai.');
+    const { nama, hubungan, murid, tujuan, sen, tarikh, cara, ruj, status, resit, oleh, disah } = f.data, cop = status === 'sah' && await gh.mentah('cop.png');
+    let c = ''; if (cop) for (const x of new Uint8Array(cop)) c += String.fromCharCode(x);
+    return json({ nama, hubungan, murid, tujuan, sen, tarikh, cara, ruj, status, resit, oleh, disah, cop: c && btoa(c) });
   }
   // Semua laluan di bawah untuk bendahari sahaja.
   if (env.HAD_BENDAHARI && !(await env.HAD_BENDAHARI.limit({ key: ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
@@ -138,8 +157,12 @@ async function laluan(req, env) {
     const b = await badan();
     if (apa === 'rekod') return json(await tambah(gh, b, 'bendahari'), 201);
     if (!ID.test(id || '')) throw new Ralat(404, 'Tidak dijumpai.');
-    if (apa === 'sahkan') return json(await sahkan(gh, id, satu(b.oleh, 80)));
+    if (apa === 'sahkan') return json(await sahkan(gh, env, id, satu(b.oleh, 80), url.origin));
     const f = await gh.baca(`rekod/${id}.json`); if (!f) throw new Ralat(404, 'Rekod tidak dijumpai.');
+    if (apa === 'hantar') {
+      if (f.data.status !== 'sah') throw new Ralat(409, 'Hanya resit yang sah boleh dihantar.');
+      return json(await hantar(gh, env, f.data, f.sha, url.origin));
+    }
     if (apa === 'batal') {
       if (f.data.status !== 'sah') throw new Ralat(409, 'Hanya resit yang sah boleh dibatalkan.');
       const baru = { ...f.data, status: 'batal', dibatal: hariIni() }; await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Batal ' + f.data.resit); return json(baru);

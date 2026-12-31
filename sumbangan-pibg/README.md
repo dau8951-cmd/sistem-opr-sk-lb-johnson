@@ -23,6 +23,23 @@ Satu halaman untuk dua kegunaan: ibu bapa bayar dan hantar slip, bendahari semak
 
 Token ada tarikh luput. Bila tamat, borang akan beralih kepada mesej WhatsApp sehingga token baru dimasukkan.
 
+## Resit automatik
+
+Selepas bendahari tekan *Sahkan*, resit terus muncul pada pautan peribadi ibu bapa (`/?r=...`). Ini berfungsi tanpa tetapan tambahan. Untuk hantar pautan itu ke WhatsApp secara automatik, tambah **satu** daripada dua saluran ini sebagai *Secret* di Cloudflare:
+
+| Saluran | Secret | Nota |
+|---|---|---|
+| WhatsApp Cloud API (rasmi Meta) | `WA_TOKEN` dan `WA_PHONE_ID` | Perlu template yang diluluskan, lihat bawah |
+| WasenderAPI (tidak rasmi) | `WASENDER_KEY` (Session API Key) | Imbas QR seperti WhatsApp Web. Nombor berisiko disekat WhatsApp |
+
+Template Meta: nama `resit_pibg`, bahasa Malay (`ms`), kategori Utility.
+
+> Terima kasih {{1}} atas sumbangan dan bayaran anda. Resit {{2}} berjumlah {{3}} sudah dikeluarkan oleh PIBG SK LB Johnson.
+
+Butang jenis URL dinamik, teks "Lihat resit", alamat `https://ALAMAT-LAMAN-ANDA/?r={{1}}`.
+
+Kalau penghantaran gagal, resit tetap sah dan butang *Hantar semula* muncul pada rekod itu. "Sudah dihantar" bermaksud WhatsApp menerima permintaan, bukan bukti ibu bapa sudah membacanya.
+
 ## Ubah tetapan
 
 Baris `TUJUAN` dan `WA` di atas `public/ibubapa.js` ialah senarai tujuan bayaran dan nombor WhatsApp bendahari.
