@@ -1,0 +1,29 @@
+// Ujian API. Jalankan: npm run uji
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { pelayan, fail, konflik } from './github-tiruan.mjs';
+await new Promise(r => pelayan.listen(9911, '127.0.0.1', r));
+const w = spawn('npx', ['wrangler', 'dev', '--port', '8799', '--var', 'GITHUB_TOKEN:token-ujian', 'KOD_BENDAHARI:kod-ujian-1234', 'GITHUB_API:http://127.0.0.1:9911'], { detached: true, stdio: 'ignore', env: { ...process.env, HTTP_PROXY: '', HTTPS_PROXY: '', http_proxy: '', https_proxy: '' } });
+const U = 'http://127.0.0.1:8799';
+const minta = async (p, isi, kod = 'kod-ujian-1234') => { const r = await fetch(U + '/api/' + p, { method: isi ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + kod, ...(isi && { 'content-type': 'application/json' }) }, body: isi && JSON.stringify(isi) }); return { s: r.status, j: await r.json().catch(() => null) }; };
+let ok = 0; const semak = (n, f) => { f(); ok++; console.log('lulus:', n); };
+try {
+  for (let i = 0; ; i++) { try { await fetch(U); break; } catch { if (i > 60) throw Error('wrangler tak hidup'); await new Promise(r => setTimeout(r, 400)); } }
+  const b = { nama: 'Contoh A', murid: 'Murid A, 3 Bestari', tujuan: 'Sumbangan PIBG 2027', sen: 5000, tarikh: '2027-01-02', cara: 'DuitNow QR', ruj: 'T1', slip: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]).toString('base64') };
+  let r = await minta('bayar', b, ''); const A = r.j.id;
+  semak('borang disimpan bersama slip', () => { assert.equal(r.s, 201); assert.ok(fail.has(`rekod/${A}.json`) && fail.has(`slip/${A}.jpg`)); });
+  konflik.n = 2; r = await minta('bayar', { ...b, ruj: 'T2', slip: undefined }, ''); const B = r.j.id;
+  semak('cuba semula bila commit serentak', () => assert.equal(r.s, 201));
+  r = await minta('bayar', { ...b, sen: -1 }, ''); semak('jumlah negatif ditolak', () => assert.equal(r.s, 400));
+  r = await minta('bayar', { ...b, slip: Buffer.from('<html>bukan slip').toString('base64') }, ''); semak('slip palsu ditolak', () => assert.equal(r.s, 400));
+  for (const p of ['rekod', 'cop', 'slip/' + A]) { r = await minta(p, null, 'salah'); semak(p.split('/')[0] + ' terkunci tanpa kod', () => assert.equal(r.s, 401)); }
+  r = await minta('sahkan/' + A, { oleh: 'X' }, ''); semak('pengesahan terkunci tanpa kod', () => assert.equal(r.s, 401));
+  r = await minta('rekod'); semak('bendahari nampak rekod', () => assert.equal(r.j.rekod.length, 2));
+  const [x, y] = await Promise.all([minta('sahkan/' + A, { oleh: 'Bendahari' }), minta('sahkan/' + B, { oleh: 'Bendahari' })]);
+  semak('dua pengesahan serentak dapat nombor berlainan', () => { assert.deepEqual([x.s, y.s], [200, 200]); assert.deepEqual([x.j.resit, y.j.resit].sort(), ['PIBG2027-0001', 'PIBG2027-0002']); });
+  r = await minta('edit/' + A, b); semak('rekod sah tak boleh diedit', () => assert.equal(r.s, 409));
+  r = await minta('padam/' + A, {}); semak('rekod sah tak boleh dipadam', () => assert.equal(r.s, 409));
+  r = await minta('batal/' + A, {}); semak('resit boleh dibatalkan', () => assert.equal(r.j.status, 'batal'));
+  let had = 0; for (let i = 0; i < 14; i++) had += (await minta('bayar', { laman: 'bot' }, '')).s === 429; semak('had cubaan borang', () => assert.ok(had > 0));
+  console.log(ok, 'ujian lulus');
+} finally { process.kill(-w.pid); pelayan.close(); }

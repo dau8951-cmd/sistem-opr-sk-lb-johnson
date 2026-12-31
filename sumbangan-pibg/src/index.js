@@ -1,0 +1,157 @@
+// API sumbangan PIBG. Semua data disimpan sebagai fail dalam repo GitHub private (env.REPO):
+//   rekod/<id>.json   satu fail bagi setiap bayaran
+//   slip/<id>.jpg     gambar atau PDF slip
+//   resit/<no>.json   penanda supaya nombor resit tidak berulang
+//   cop.png           cop PIBG, dihantar kepada bendahari yang sudah log masuk sahaja
+
+class Ralat extends Error { constructor(kod, pesan) { super(pesan); this.kod = kod; } }
+const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+const bait = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+const keB64 = s => { let o = ''; for (const b of new TextEncoder().encode(s)) o += String.fromCharCode(b); return btoa(o); };
+const dariB64 = s => new TextDecoder().decode(bait(s.replace(/\s/g, '')));
+const satu = (v, max) => String(v ?? '').replace(/[\s\u0000-\u001f]+/g, ' ').trim().slice(0, max);
+const hariIni = () => new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10); // waktu Malaysia
+const ID = /^[0-9]{8}-[a-f0-9]{10}$/;
+
+function github(env) {
+  const api = env.GITHUB_API || 'https://api.github.com';
+  const minta = (path, method = 'GET', body, accept = 'application/vnd.github+json') => fetch(api + path, {
+    method, body: body && JSON.stringify(body),
+    headers: { authorization: 'Bearer ' + env.GITHUB_TOKEN, accept, 'user-agent': 'sumbangan-pibg', 'x-github-api-version': '2022-11-28' },
+  });
+  const fail = p => `/repos/${env.REPO}/contents/${p}`;
+  // 409 bermaksud ada commit lain serentak, jadi cuba semula.
+  async function tulis(method, p, isi) {
+    for (let i = 0; ; i++) {
+      const r = await minta(fail(p), method, { ...isi, branch: env.BRANCH });
+      if (r.ok) return r.json();
+      const teks = await r.text();
+      const shaLapuk = /does not match|expected/i.test(teks);
+      if (r.status === 409 && !shaLapuk && i < 4) { await new Promise(s => setTimeout(s, 250 * 2 ** i * (1 + Math.random()))); continue; }
+      if (r.status === 422 && !isi.sha) return null; // fail sudah wujud
+      if (r.status === 409) throw new Ralat(409, 'Rekod ini baru sahaja diubah. Muat semula dan cuba lagi.');
+      console.error('GitHub', method, r.status, teks.slice(0, 200));
+      throw new Ralat(502, 'Data tak dapat disimpan sekarang. Cuba lagi sebentar.');
+    }
+  }
+  return {
+    cipta: (p, b64, message) => tulis('PUT', p, { content: b64, message }),
+    kemas: (p, obj, sha, message) => tulis('PUT', p, { content: keB64(JSON.stringify(obj, null, 1)), sha, message }),
+    padam: (p, sha, message) => tulis('DELETE', p, { sha, message }),
+    async baca(p) {
+      const r = await minta(fail(p) + '?ref=' + env.BRANCH);
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Ralat(502, 'Data tak dapat dibaca sekarang.');
+      const d = await r.json();
+      return { sha: d.sha, data: JSON.parse(dariB64(d.content)) };
+    },
+    async mentah(p) {
+      const r = await minta(fail(p) + '?ref=' + env.BRANCH, 'GET', null, 'application/vnd.github.raw+json');
+      return r.ok ? r.arrayBuffer() : null;
+    },
+    async semua() {
+      const [owner, name] = env.REPO.split('/');
+      const r = await minta('/graphql', 'POST', { query: 'query($owner:String!,$name:String!,$e:String!){repository(owner:$owner,name:$name){object(expression:$e){... on Tree{entries{name object{... on Blob{text}}}}}}}', variables: { owner, name, e: env.BRANCH + ':rekod' } });
+      const d = r.ok ? await r.json() : null;
+      if (!d?.data?.repository) { console.error('GitHub graphql', r.status, JSON.stringify(d?.errors || '').slice(0, 200)); throw new Ralat(502, 'Rekod tak dapat dibaca dari GitHub. Semak GITHUB_TOKEN.'); }
+      return (d.data.repository.object?.entries || []).filter(e => e.name.endsWith('.json') && e.object?.text).map(e => JSON.parse(e.object.text));
+    },
+  };
+}
+
+function semak(b) {
+  const r = { nama: satu(b.nama, 120), murid: satu(b.murid, 400), telefon: satu(b.telefon, 20).replace(/[^\d+]/g, ''), tujuan: satu(b.tujuan, 120), sen: Number(b.sen), tarikh: satu(b.tarikh, 10), cara: satu(b.cara, 30), ruj: satu(b.ruj, 60) };
+  if (!r.nama) throw new Ralat(400, 'Isi nama pembayar.');
+  if (!r.tujuan) throw new Ralat(400, 'Isi tujuan bayaran.');
+  if (!Number.isInteger(r.sen) || r.sen <= 0 || r.sen > 1e8) throw new Ralat(400, 'Jumlah tidak sah.');
+  if (!/^20\d\d-\d\d-\d\d$/.test(r.tarikh) || isNaN(Date.parse(r.tarikh))) throw new Ralat(400, 'Tarikh tidak sah.');
+  return r;
+}
+function semakSlip(s) {
+  if (!s) return null;
+  if (typeof s !== 'string' || s.length > 2.8e6 || !/^[A-Za-z0-9+/]+={0,2}$/.test(s)) throw new Ralat(400, 'Fail slip terlalu besar atau rosak.');
+  const m = bait(s.slice(0, 8));
+  if (m[0] === 0xff && m[1] === 0xd8) return 'jpg';
+  if (m[0] === 0x25 && m[1] === 0x50 && m[2] === 0x44 && m[3] === 0x46) return 'pdf';
+  throw new Ralat(400, 'Slip mesti gambar atau PDF.');
+}
+async function samaKod(a, b) {
+  const [x, y] = await Promise.all([a, b].map(s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
+  return crypto.subtle.timingSafeEqual(x, y);
+}
+async function tambah(gh, b, sumber) {
+  const r = semak(b), jenis = semakSlip(b.slip);
+  const id = hariIni().replace(/-/g, '') + '-' + [...crypto.getRandomValues(new Uint8Array(5))].map(x => x.toString(16).padStart(2, '0')).join('');
+  if (jenis) await gh.cipta(`slip/${id}.${jenis}`, b.slip, 'Slip ' + id);
+  const rekod = { id, ...r, slip: jenis, sumber, status: 'tunggu', dicipta: Date.now() };
+  await gh.cipta(`rekod/${id}.json`, keB64(JSON.stringify(rekod, null, 1)), 'Bayaran ' + id);
+  return rekod;
+}
+async function sahkan(gh, id, oleh) {
+  if (!oleh) throw new Ralat(400, 'Isi nama pengesah dahulu.');
+  const f = await gh.baca(`rekod/${id}.json`);
+  if (!f) throw new Ralat(404, 'Rekod tidak dijumpai.');
+  if (f.data.status !== 'tunggu') throw new Ralat(409, 'Rekod ini sudah disahkan atau dibatalkan.');
+  let n = Math.max(0, ...(await gh.semua()).map(r => +(String(r.resit || '').split('-').pop()) || 0)) + 1;
+  for (let i = 0; i < 15; i++, n++) {
+    const no = 'PIBG2027-' + String(n).padStart(4, '0'), p = `resit/${no}.json`;
+    // Fail resit hanya boleh dicipta sekali, jadi dua bendahari tak akan dapat nombor sama.
+    if (!await gh.cipta(p, keB64(JSON.stringify({ id })), 'Resit ' + no) && (await gh.baca(p))?.data.id !== id) continue;
+    const baru = { ...f.data, status: 'sah', resit: no, oleh, disah: hariIni() };
+    await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Sahkan ' + no);
+    return baru;
+  }
+  throw new Ralat(503, 'Nombor resit sedang digunakan. Cuba lagi.');
+}
+
+async function laluan(req, env) {
+  const url = new URL(req.url), [, , apa, id] = url.pathname.split('/'), ip = req.headers.get('cf-connecting-ip') || 'tempatan';
+  if (!env.GITHUB_TOKEN) throw new Ralat(503, 'Sistem belum siap dipasang: GITHUB_TOKEN belum diisi.');
+  const gh = github(env);
+  const badan = async () => {
+    if (!/^application\/json/.test(req.headers.get('content-type') || '')) throw new Ralat(415, 'Format tidak disokong.');
+    const t = await req.text(); if (t.length > 3e6) throw new Ralat(413, 'Fail terlalu besar.');
+    let b; try { b = JSON.parse(t); } catch {} if (!b || typeof b !== 'object') throw new Ralat(400, 'Data tidak sah.'); return b;
+  };
+  if (apa === 'bayar' && req.method === 'POST') {
+    if (env.HAD_BORANG && !(await env.HAD_BORANG.limit({ key: ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
+    const b = await badan();
+    if (b.laman) return json({ id: '' }); // perangkap bot
+    if (!satu(b.murid, 400)) throw new Ralat(400, 'Isi nama murid dan kelas.');
+    return json({ id: (await tambah(gh, b, 'borang')).id }, 201);
+  }
+  // Semua laluan di bawah untuk bendahari sahaja.
+  if (env.HAD_BENDAHARI && !(await env.HAD_BENDAHARI.limit({ key: ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
+  if ((env.KOD_BENDAHARI || '').length < 12) throw new Ralat(503, 'KOD_BENDAHARI belum diisi atau kurang daripada 12 aksara.');
+  if (!await samaKod(decodeURIComponent((req.headers.get('authorization') || '').replace(/^Bearer /, '')), env.KOD_BENDAHARI)) throw new Ralat(401, 'Kod bendahari salah.');
+  if (req.method === 'GET') {
+    if (apa === 'rekod') return json({ rekod: await gh.semua() });
+    if (apa === 'cop') return new Response(await gh.mentah('cop.png') || new Uint8Array(), { headers: { 'content-type': 'image/png', 'cache-control': 'private, no-store' } });
+    if (apa === 'slip' && ID.test(id)) {
+      const f = await gh.baca(`rekod/${id}.json`), j = f?.data.slip, d = j && await gh.mentah(`slip/${id}.${j}`);
+      if (!d) throw new Ralat(404, 'Slip tidak dijumpai.');
+      return new Response(d, { headers: { 'content-type': j === 'pdf' ? 'application/pdf' : 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+    }
+  }
+  if (req.method === 'POST') {
+    const b = await badan();
+    if (apa === 'rekod') return json(await tambah(gh, b, 'bendahari'), 201);
+    if (!ID.test(id || '')) throw new Ralat(404, 'Tidak dijumpai.');
+    if (apa === 'sahkan') return json(await sahkan(gh, id, satu(b.oleh, 80)));
+    const f = await gh.baca(`rekod/${id}.json`); if (!f) throw new Ralat(404, 'Rekod tidak dijumpai.');
+    if (apa === 'batal') {
+      if (f.data.status !== 'sah') throw new Ralat(409, 'Hanya resit yang sah boleh dibatalkan.');
+      const baru = { ...f.data, status: 'batal', dibatal: hariIni() }; await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Batal ' + f.data.resit); return json(baru);
+    }
+    if (f.data.status !== 'tunggu') throw new Ralat(409, 'Rekod ini sudah disahkan, jadi tak boleh diubah.');
+    if (apa === 'edit') { const baru = { ...f.data, ...semak(b) }; await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Edit ' + id); return json(baru); }
+    if (apa === 'padam') { await gh.padam(`rekod/${id}.json`, f.sha, 'Padam ' + id); return json({ id }); }
+  }
+  throw new Ralat(404, 'Tidak dijumpai.');
+}
+export default {
+  async fetch(req, env) {
+    try { return await laluan(req, env); }
+    catch (e) { if (!(e instanceof Ralat)) console.error(e?.stack || e); return json({ ralat: e instanceof Ralat ? e.message : 'Ada masalah pada sistem. Cuba lagi sebentar.' }, e.kod || 500); }
+  },
+};

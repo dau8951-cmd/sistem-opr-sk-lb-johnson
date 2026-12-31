@@ -1,0 +1,17 @@
+{
+  "name": "sumbangan-pibg-sklbj",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  // Repo GitHub PRIVATE tempat rekod, slip dan cop disimpan
+  "vars": {
+    "REPO": "dau8951-cmd/data-pibg-sklbj",
+    "BRANCH": "main"
+  },
+  // Had cubaan bagi setiap alamat IP, dalam tempoh 60 saat
+  "ratelimits": [
+    { "name": "HAD_BORANG", "namespace_id": "2701", "simple": { "limit": 10, "period": 60 } },
+    { "name": "HAD_BENDAHARI", "namespace_id": "2702", "simple": { "limit": 90, "period": 60 } }
+  ]
+  // Dua secret diisi di Cloudflare, jangan tulis di sini: GITHUB_TOKEN dan KOD_BENDAHARI
+}

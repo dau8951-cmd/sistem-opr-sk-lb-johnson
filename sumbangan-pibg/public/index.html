@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8"><title>Sumbangan PIBG SKLBJ 2027</title>
+<meta name="claude:search" content="Sistem sumbangan PIBG SK LB Johnson dalam satu halaman. Ibu bapa imbas DuitNow QR atau pindah ke akaun Bank Rakyat, kemudian hantar slip. Bendahari log masuk untuk semak bayaran dan keluarkan resit. Gaya neumorphism biru hitam. Payment portal, receipt ledger.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0e1526"><meta name="referrer" content="same-origin">
+<link rel="icon" href="logo.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Sora:wght@700&display=swap"><link rel="stylesheet" href="gaya.css">
+</head><body><div class="in">
+<header class="kepala"><img src="logo.png" width="455" height="560" alt="Logo PIBG SKLBJ"><div><h1>Sumbangan PIBG 2027</h1><p>Sekolah Kebangsaan LB Johnson</p></div>
+<nav class="lekuk" aria-label="Bahagian"><a href="#ibubapa" id="tIbubapa" aria-current>Ibu bapa</a><a href="#bendahari" id="tBendahari">Bendahari</a></nav></header>
+
+<main id="vIbubapa"><div class="dua">
+<section class="kad"><h2>Imbas dan bayar</h2><div class="qr lekuk"><img src="duitnow-qr.png" width="912" height="1242" alt="DuitNow QR Bank Rakyat, PIBGSKLBJ - SUMB.PIBG2027"></div>
+<p class="nota">Guna telefon yang sama? Buat screenshot QR ini, kemudian pilih gambar itu dalam menu scan QR aplikasi bank.</p>
+<div class="akaun"><div><p>Atau pindah ke Bank Rakyat</p><div class="f">1102133373</div><p>Persatuan Ibu Bapa dan Guru SK LB Johnson</p></div><button type="button" id="salinAkaun">Salin nombor akaun</button></div></section>
+<section class="kad" id="borangSek"><h2>Hantar slip bayaran</h2>
+<div class="skrin lekuk"><div class="f" id="sJumlah">RM0.00</div><p id="sNama"></p><p id="sTarikh"></p></div>
+<ol class="langkah" id="langkah"><li>Nama</li><li>Bayaran</li><li>Slip</li></ol>
+<form id="borang" novalidate>
+<fieldset><label class="w">Nama pembayar<input id="nama" autocomplete="name" maxlength="120"></label>
+<label class="w">Nama anak dan kelas<small>Satu baris bagi setiap anak, contohnya Aiman bin Ali, 3 Bestari</small><textarea id="murid" rows="2" maxlength="400"></textarea></label>
+<label class="w">Nombor WhatsApp<small>Untuk bendahari hantar resit. Boleh dikosongkan.</small><input id="telefon" type="tel" autocomplete="tel" maxlength="20"></label></fieldset>
+<fieldset hidden><label class="w">Jumlah dibayar (RM)<input id="jumlah" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="12"></label>
+<label>Tarikh bayaran<input id="tarikh" type="date"></label><label>Cara bayaran<select id="cara"><option>DuitNow QR</option><option>Pindahan bank</option></select></label>
+<label class="w">Tujuan<select id="tujuan"></select></label><label class="w" id="lainW" hidden>Nyatakan tujuan<input id="lain" maxlength="120"></label></fieldset>
+<fieldset hidden><div class="w"><b>Slip bayaran</b><input id="slip" type="file" accept="image/*,application/pdf"><label class="lepas lekuk" for="slip" id="lepas"><img id="pra" alt="Slip yang dipilih" hidden><span id="slipT">Pilih gambar atau PDF slip</span><small id="slipN">Gambar besar akan dikecilkan secara automatik</small></label></div>
+<label class="w">Nombor rujukan pada slip<small>Biarkan kosong kalau tiada</small><input id="ruj" autocomplete="off" maxlength="60"></label>
+<label hidden>Laman<input id="laman" tabindex="-1" autocomplete="off"></label>
+<p class="nota w" style="margin:0">Maklumat ini disimpan oleh PIBG untuk semakan bayaran dan resit sahaja.</p></fieldset>
+<p class="err" id="ralat" role="alert"></p>
+<div class="baris"><button type="button" id="undur" hidden>Kembali</button><button class="p ke" id="terus">Seterusnya</button></div></form></section>
+<section class="kad" id="siap" hidden tabindex="-1"><div class="lampu"><svg viewBox="0 0 54 54" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 29l11 11 20-25"/></svg></div><h2 id="siapT"></h2><p id="siapN"></p><div id="mesej" class="lekuk" hidden></div><div class="baris"><a class="btn p" id="wa" target="_blank" rel="noopener" hidden>Hantar di WhatsApp</a><button type="button" id="salin" hidden>Salin mesej</button><button type="button" id="baru">Hantar satu lagi</button></div></section>
+</div><footer>Sebelum tekan bayar, pastikan nama penerima dalam aplikasi bank ialah PIBGSKLBJ atau Persatuan Ibu Bapa dan Guru SK LB Johnson. Resit bernombor dikeluarkan selepas bendahari semak wang sudah masuk.</footer></main>
+
+<main id="vBendahari" hidden>
+<section class="kad" id="b-masuk"><h2>Log masuk bendahari</h2><p>Rekod bayaran dan resit hanya boleh dibuka dengan kod.</p><form id="b-fMasuk"><label>Kod bendahari<input id="b-kod" type="password" autocomplete="current-password"></label><p class="msg" id="b-mMsg" role="alert" style="margin:12px 0 0"></p><button class="p">Buka rekod</button></form></section>
+<div id="b-utama" hidden>
+<div class="jumlah"><div class="kad"><div class="f" id="b-tSah">RM0.00</div><p id="b-nSah"></p></div><div class="kad"><div class="f" id="b-tTunggu">RM0.00</div><p id="b-nTunggu"></p></div></div>
+<div class="dua"><section class="kad"><div class="tajuk"><h2>Senarai bayaran</h2><button type="button" id="b-segar">Muat semula</button><button type="button" id="b-csv">Muat turun CSV</button><button type="button" id="b-keluar">Log keluar</button></div>
+<div class="alat"><label>Cari nama, kelas atau resit<input id="b-cari" type="search"></label><label>Status<select id="b-status"><option value="">Semua</option><option value="tunggu">Menunggu</option><option value="sah">Disahkan</option><option value="batal">Dibatalkan</option></select></label>
+<label class="w">Nama pengesah, tercetak pada resit<input id="b-pengesah" autocomplete="off" maxlength="80"></label></div>
+<p class="msg bad" id="b-lMsg" role="alert" style="margin-bottom:16px"></p><ul id="b-senarai"></ul><p class="kosong lekuk" id="b-kosong"></p></section>
+<section class="kad"><h2 id="b-fTajuk">Tambah bayaran</h2><form id="b-borang" class="medan" novalidate style="margin-top:18px">
+<label class="w">Tampal mesej WhatsApp<small>Kalau ibu bapa hantar maklumat melalui WhatsApp</small><textarea id="b-tampal" rows="2"></textarea></label>
+<label class="w">Nama pembayar<input id="b-nama" autocomplete="off"></label><label class="w">Murid dan kelas<input id="b-murid" autocomplete="off"></label>
+<label class="w">Tujuan<input id="b-tujuan" list="b-senTujuan" autocomplete="off" value="Sumbangan PIBG 2027"><datalist id="b-senTujuan"></datalist></label>
+<label>Jumlah (RM)<input id="b-jumlah" inputmode="decimal" autocomplete="off"></label><label>Tarikh<input id="b-tarikh" type="date"></label>
+<label>Cara<select id="b-cara"><option>DuitNow QR</option><option>Pindahan bank</option><option>Tunai</option></select></label><label>Rujukan<input id="b-ruj" autocomplete="off"></label>
+<label class="w">Telefon<input id="b-telefon" type="tel" autocomplete="off"></label><p class="msg w" id="b-fMsg" role="status"></p>
+<button id="b-simpan" class="p">Simpan</button><button type="button" id="b-kosongkan">Kosongkan</button></form>
+<div id="b-ikut" hidden><h2>Kutipan ikut tujuan</h2><div id="b-bar"></div></div></section></div></div></main>
+</div>
+<dialog id="b-dlg" aria-label="Resit"><canvas id="b-resit" width="1240" height="900"></canvas><div class="acts"><button id="b-muat" class="p">Muat turun resit</button><button id="b-waResit">Buka WhatsApp pembayar</button><button id="b-tutup">Tutup</button></div><p class="msg" id="b-dMsg" role="status" style="margin-top:10px"></p></dialog>
+<dialog id="b-dSlip" aria-label="Slip bayaran"><img id="b-gSlip" alt="Slip bayaran"><div class="acts"><button id="b-tSlip">Tutup</button></div></dialog>
+<script src="ibubapa.js"></script><script src="bendahari.js"></script></body></html>
