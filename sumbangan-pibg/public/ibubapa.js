@@ -1,6 +1,6 @@
 {
 // TETAPAN: tambah tujuan bayaran di sini. WA = nombor bendahari, format 60123456789 (dipakai kalau borang tak dapat dihantar).
-const TUJUAN=['Sumbangan PIBG 2027'],WA='';
+const TUJUAN=['Sumbangan PIBG'],WA='';
 const $=i=>document.getElementById(i),F=['nama','murid','telefon','jumlah','tarikh','cara','tujuan','lain','ruj'],pad=n=>String(n).padStart(2,'0'),satu=s=>s.replace(/\s+/g,' ').trim(),set=[...$('borang').querySelectorAll('fieldset')];
 let kini=0,slip=null,sibuk=false;
 $('tujuan').replaceChildren(...[...TUJUAN,'Lain-lain'].map(t=>new Option(t,t)));

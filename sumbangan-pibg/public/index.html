@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ms"><head><meta charset="utf-8"><title>Sumbangan PIBG SKLBJ 2027</title>
+<html lang="ms"><head><meta charset="utf-8"><title>Sumbangan PIBG SKLBJ</title>
 <meta name="claude:search" content="Sistem sumbangan PIBG SK LB Johnson dalam satu halaman. Ibu bapa imbas DuitNow QR atau pindah ke akaun Bank Rakyat, kemudian hantar slip. Bendahari log masuk untuk semak bayaran dan keluarkan resit. Gaya neumorphism biru hitam. Payment portal, receipt ledger.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0e1526"><meta name="referrer" content="same-origin">
 <link rel="icon" href="logo.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&family=Sora:wght@700&display=swap"><link rel="stylesheet" href="gaya.css">
 </head><body><div class="in">
-<header class="kepala"><img src="logo.png" width="455" height="560" alt="Logo PIBG SKLBJ"><div><h1>Sumbangan PIBG 2027</h1><p>Sekolah Kebangsaan LB Johnson</p></div>
+<header class="kepala"><img src="logo.png" width="455" height="560" alt="Logo PIBG SKLBJ"><div><h1>Sumbangan PIBG</h1><p>Sekolah Kebangsaan LB Johnson</p></div>
 <nav class="lekuk" aria-label="Bahagian"><a href="#ibubapa" id="tIbubapa" aria-current>Ibu bapa</a><a href="#bendahari" id="tBendahari">Bendahari</a></nav></header>
 
 <main id="vIbubapa"><div class="dua">
@@ -36,12 +36,12 @@
 <div class="jumlah"><div class="kad"><div class="f" id="b-tSah">RM0.00</div><p id="b-nSah"></p></div><div class="kad"><div class="f" id="b-tTunggu">RM0.00</div><p id="b-nTunggu"></p></div></div>
 <div class="dua"><section class="kad"><div class="tajuk"><h2>Senarai bayaran</h2><button type="button" id="b-segar">Muat semula</button><button type="button" id="b-csv">Muat turun CSV</button><button type="button" id="b-keluar">Log keluar</button></div>
 <div class="alat"><label>Cari nama, kelas atau resit<input id="b-cari" type="search"></label><label>Status<select id="b-status"><option value="">Semua</option><option value="tunggu">Menunggu</option><option value="sah">Disahkan</option><option value="batal">Dibatalkan</option></select></label>
-<label class="w">Nama pengesah, tercetak pada resit<input id="b-pengesah" autocomplete="off" maxlength="80"></label></div>
+<label>Tahun<select id="b-tahun"></select></label><label>Nama pengesah pada resit<input id="b-pengesah" autocomplete="off" maxlength="80"></label></div>
 <p class="msg bad" id="b-lMsg" role="alert" style="margin-bottom:16px"></p><ul id="b-senarai"></ul><p class="kosong lekuk" id="b-kosong"></p></section>
 <section class="kad"><h2 id="b-fTajuk">Tambah bayaran</h2><form id="b-borang" class="medan" novalidate style="margin-top:18px">
 <label class="w">Tampal mesej WhatsApp<small>Kalau ibu bapa hantar maklumat melalui WhatsApp</small><textarea id="b-tampal" rows="2"></textarea></label>
 <label class="w">Nama pembayar<input id="b-nama" autocomplete="off"></label><label class="w">Murid dan kelas<input id="b-murid" autocomplete="off"></label>
-<label class="w">Tujuan<input id="b-tujuan" list="b-senTujuan" autocomplete="off" value="Sumbangan PIBG 2027"><datalist id="b-senTujuan"></datalist></label>
+<label class="w">Tujuan<input id="b-tujuan" list="b-senTujuan" autocomplete="off" value="Sumbangan PIBG"><datalist id="b-senTujuan"></datalist></label>
 <label>Jumlah (RM)<input id="b-jumlah" inputmode="decimal" autocomplete="off"></label><label>Tarikh<input id="b-tarikh" type="date"></label>
 <label>Cara<select id="b-cara"><option>DuitNow QR</option><option>Pindahan bank</option><option>Tunai</option></select></label><label>Rujukan<input id="b-ruj" autocomplete="off"></label>
 <label class="w">Telefon<input id="b-telefon" type="tel" autocomplete="off"></label><p class="msg w" id="b-fMsg" role="status"></p>

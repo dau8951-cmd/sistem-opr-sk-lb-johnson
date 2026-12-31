@@ -1,6 +1,6 @@
 {
 // Bahagian bendahari. Semua id dalam HTML bermula dengan "b-". Data dan cop hanya datang dari API selepas kod disahkan.
-const $=i=>document.getElementById('b-'+i),F=['tampal','nama','murid','tujuan','jumlah','tarikh','cara','ruj','telefon'],TUJUAN='Sumbangan PIBG 2027';
+const $=i=>document.getElementById('b-'+i),F=['tampal','nama','murid','tujuan','jumlah','tarikh','cara','ruj','telefon'],TUJUAN='Sumbangan PIBG';
 const pad=n=>String(n).padStart(2,'0'),satu=s=>String(s).replace(/\s+/g,' ').trim(),tk=t=>String(t||'').split('-').reverse().join('/');
 const hari=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const rm=s=>'RM'+(s/100).toLocaleString('en-MY',{minimumFractionDigits:2});
@@ -42,15 +42,21 @@ function baris(r){
  if(r.status==='tunggu')c.append(btn('Edit',()=>buka(r),1),btn('Padam',()=>kerja(async()=>{await api('padam/'+r.id,{});rows=rows.filter(x=>x.id!==r.id);lukis()}),1,'Tekan lagi untuk padam'));
  if(r.status==='sah')c.append(btn('Batalkan',()=>kerja(async()=>ganti(await obj('batal/'+r.id,{}))),1,'Tekan lagi untuk batal'));
  li.append(a,b,c);return li}
+// Rekod dan jumlah dipaparkan ikut tahun bayaran, bermula dengan tahun semasa
+const thn=r=>r.tarikh.slice(0,4);let tahun=hari().slice(0,4);
+const pilihan=()=>rows.filter(r=>!tahun||thn(r)===tahun);
+// Yang menunggu semakan sentiasa dipaparkan, supaya bayaran hujung tahun tak tercicir
+$('tahun').onchange=()=>{tahun=$('tahun').value;lukis()};
 function lukis(){
- const j=s=>rows.filter(r=>r.status===s),t=a=>a.reduce((n,r)=>n+r.sen,0),S=j('sah'),T=j('tunggu');
+ const T0=[...new Set([hari().slice(0,4),...rows.map(thn)])].sort().reverse();$('tahun').replaceChildren(...T0.map(t=>new Option(t,t)),new Option('Semua tahun',''));$('tahun').value=tahun;
+ const ada=rows.filter(r=>r.status==='tunggu'||!tahun||thn(r)===tahun),j=s=>ada.filter(r=>r.status===s),t=a=>a.reduce((n,r)=>n+r.sen,0),S=j('sah'),T=j('tunggu');
  $('tSah').textContent=rm(t(S));$('nSah').textContent='Disahkan, '+S.length+' bayaran';$('tTunggu').textContent=rm(t(T));$('nTunggu').textContent='Menunggu semakan, '+T.length+' bayaran';
  const by={};S.forEach(r=>by[r.tujuan]=(by[r.tujuan]||0)+r.sen);const K=Object.entries(by).sort((a,b)=>b[1]-a[1]);$('ikut').hidden=!K.length;
  $('bar').replaceChildren(...K.map(([k,v])=>{const d=el('div'),p=el('p'),i=el('i');p.append(el('span','',k),el('b','',rm(v)));i.style.width=Math.max(3,v/K[0][1]*100)+'%';d.append(p,i);return d}));
  $('senTujuan').replaceChildren(...[...new Set([TUJUAN,...rows.map(r=>r.tujuan)])].map(x=>{const o=el('option');o.value=x;return o}));
  const q=$('cari').value.toLowerCase().trim(),st=$('status').value;
- const L=rows.filter(r=>(!st||r.status===st)&&(!q||[r.nama,r.murid,r.ruj,r.resit,r.tujuan].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.dicipta-a.dicipta);
- $('kosong').hidden=!!L.length;$('kosong').textContent=rows.length?'Tiada rekod yang sepadan dengan carian ini.':'Belum ada rekod. Slip yang dihantar ibu bapa akan muncul di sini.';
+ const L=ada.filter(r=>(!st||r.status===st)&&(!q||[r.nama,r.murid,r.ruj,r.resit,r.tujuan].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.dicipta-a.dicipta);
+ $('kosong').hidden=!!L.length;$('kosong').textContent=rows.length?'Tiada rekod yang sepadan dengan tahun, status atau carian ini.':'Belum ada rekod. Slip yang dihantar ibu bapa akan muncul di sini.';
  $('senarai').replaceChildren(...L.slice(0,200).map(baris));
  if(L.length>200)$('senarai').append(el('li','','200 rekod terbaru dipaparkan. Guna carian untuk rekod lain.'))}
 $('cari').oninput=$('status').onchange=lukis;
@@ -109,9 +115,9 @@ const muatTurun=(nama,b)=>{const a=el('a'),u=URL.createObjectURL(b);a.href=u;a.d
 $('muat').onclick=()=>$('resit').toBlob(b=>{muatTurun(kini.resit+'.png',b);$('dMsg').textContent='Lampirkan fail resit ini dalam chat WhatsApp pembayar.'});
 $('waResit').onclick=()=>open('https://wa.me/'+String(kini.telefon||'').replace(/\D/g,'').replace(/^0/,'60')+'?text='+encodeURIComponent('Terima kasih. Ini resit '+kini.resit+' untuk bayaran '+rm(kini.sen)+', '+kini.tujuan+'.'),'_blank','noopener');
 $('csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
- const isi=[...rows].sort((a,b)=>a.tarikh.localeCompare(b.tarikh)).map(r=>[r.resit,LABEL[r.status],tk(r.tarikh),r.nama,r.telefon,r.murid,r.tujuan,(r.sen/100).toFixed(2),r.cara,r.ruj,r.oleh,tk(r.disah)]);
+ const isi=pilihan().sort((a,b)=>a.tarikh.localeCompare(b.tarikh)).map(r=>[r.resit,LABEL[r.status],tk(r.tarikh),r.nama,r.telefon,r.murid,r.tujuan,(r.sen/100).toFixed(2),r.cara,r.ruj,r.oleh,tk(r.disah)]);
  const t='\ufeff'+[['No. resit','Status','Tarikh bayaran','Nama pembayar','Telefon','Murid dan kelas','Tujuan','Jumlah (RM)','Cara','Rujukan','Disahkan oleh','Tarikh resit'],...isi].map(l=>l.map(q).join(',')).join('\r\n');
- muatTurun('rekod-bayaran-pibg-'+hari()+'.csv',new Blob([t],{type:'text/csv'}))};
+ muatTurun('rekod-bayaran-pibg-'+(tahun||'semua')+'.csv',new Blob([t],{type:'text/csv'}))};
 
 $('tarikh').value=hari();lukis();
 let lama='';try{lama=sessionStorage.getItem('pibg-kod')||''}catch{}

@@ -92,9 +92,10 @@ async function sahkan(gh, id, oleh) {
   const f = await gh.baca(`rekod/${id}.json`);
   if (!f) throw new Ralat(404, 'Rekod tidak dijumpai.');
   if (f.data.status !== 'tunggu') throw new Ralat(409, 'Rekod ini sudah disahkan atau dibatalkan.');
-  let n = Math.max(0, ...(await gh.semua()).map(r => +(String(r.resit || '').split('-').pop()) || 0)) + 1;
+  const awalan = `PIBG${hariIni().slice(0, 4)}-`; // tahun semasa, nombor bermula semula setiap tahun
+  let n = Math.max(0, ...(await gh.semua()).filter(r => r.resit?.startsWith(awalan)).map(r => +r.resit.slice(awalan.length) || 0)) + 1;
   for (let i = 0; i < 15; i++, n++) {
-    const no = 'PIBG2027-' + String(n).padStart(4, '0'), p = `resit/${no}.json`;
+    const no = awalan + String(n).padStart(4, '0'), p = `resit/${no}.json`;
     // Fail resit hanya boleh dicipta sekali, jadi dua bendahari tak akan dapat nombor sama.
     if (!await gh.cipta(p, keB64(JSON.stringify({ id })), 'Resit ' + no) && (await gh.baca(p))?.data.id !== id) continue;
     const baru = { ...f.data, status: 'sah', resit: no, oleh, disah: hariIni() };
