@@ -2,8 +2,10 @@
 //   rekod/<id>.json   satu fail bagi setiap bayaran
 //   slip/<id>.jpg     gambar atau PDF slip
 //   resit/<no>.json   penanda supaya nombor resit tidak berulang
+//   akaun/<id>.json   PIN ibu bapa (cincang)
 //   cop.png           cop PIBG, dihantar kepada bendahari yang sudah log masuk sahaja
 import { hantarResit, nombor } from './hantar.js';
+import { idAkaun, semakPin, buatPin, pinSah, pinRawak } from './akaun.js';
 
 class Ralat extends Error { constructor(kod, pesan) { super(pesan); this.kod = kod; } }
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
@@ -81,11 +83,12 @@ async function samaKod(a, b) {
   const [x, y] = await Promise.all([a, b].map(s => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))));
   return crypto.subtle.timingSafeEqual(x, y);
 }
-async function tambah(gh, b, sumber) {
+const hadPin = async (env, id) => { if (env.HAD_PIN && !(await env.HAD_PIN.limit({ key: id })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.'); };
+async function tambah(gh, b, sumber, akaun) {
   const r = semak(b), jenis = semakSlip(b.slip);
   const id = hariIni().replace(/-/g, '') + '-' + rawak(5);
   if (jenis) await gh.cipta(`slip/${id}.${jenis}`, b.slip, 'Slip ' + id);
-  const rekod = { id, kunci: rawak(16), ...r, slip: jenis, sumber, status: 'tunggu', dicipta: Date.now() };
+  const rekod = { id, kunci: rawak(16), ...r, ...(akaun && { akaun }), slip: jenis, sumber, status: 'tunggu', dicipta: Date.now() };
   await gh.cipta(`rekod/${id}.json`, keB64(JSON.stringify(rekod, null, 1)), 'Bayaran ' + id);
   return rekod;
 }
@@ -128,8 +131,26 @@ async function laluan(req, env) {
     if (b.laman) return json({ id: '' }); // perangkap bot
     if (!satu(b.murid, 1300)) throw new Ralat(400, 'Isi nama murid dan kelas.');
     if (!nombor(b.telefon)) throw new Ralat(400, 'Isi nombor WhatsApp yang betul, contohnya 012-345 6789.');
-    const r = await tambah(gh, b, 'borang');
+    let akaun; const pin = String(b.pin || '');
+    if (pin) {
+      if (!pinSah(pin)) throw new Ralat(400, 'PIN mesti 6 digit dan bukan nombor mudah seperti 123456 atau 000000.');
+      semak(b); semakSlip(b.slip); // pastikan borang betul sebelum akaun dicipta
+      akaun = await idAkaun(b.telefon); await hadPin(env, akaun);
+      const s = await semakPin(gh, akaun, pin);
+      if (s.tiada) { if (!await gh.cipta(`akaun/${akaun}.json`, keB64(JSON.stringify(await buatPin(pin))), 'Akaun')) throw new Ralat(409, 'Cuba hantar sekali lagi.'); }
+      else if (!s.ok) throw new Ralat(403, s.pesan.startsWith('Akaun') ? s.pesan : 'Nombor ini sudah ada PIN lain. Betulkan PIN, atau kosongkan untuk teruskan tanpa log masuk.');
+    }
+    const r = await tambah(gh, b, 'borang', akaun);
     return json({ id: r.id, kunci: r.kunci, wa: !!((env.WA_TOKEN && env.WA_PHONE_ID) || env.WASENDER_KEY) }, 201);
+  }
+  // Log masuk ibu bapa: hanya bayaran yang dihantar dengan PIN akaun itu dipaparkan.
+  if (apa === 'masuk' && req.method === 'POST') {
+    if (env.HAD_BORANG && !(await env.HAD_BORANG.limit({ key: 'masuk' + ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
+    const b = await badan(), pin = String(b.pin || '');
+    if (!nombor(b.telefon) || !/^\d{6}$/.test(pin)) throw new Ralat(400, 'Isi nombor telefon dan PIN 6 digit.');
+    const akaun = await idAkaun(b.telefon); await hadPin(env, akaun);
+    const s = await semakPin(gh, akaun, pin); if (!s.ok) throw new Ralat(403, s.pesan);
+    return json({ rekod: (await gh.semua()).filter(r => r.akaun === akaun).sort((a, b) => b.dicipta - a.dicipta).map(({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit }) => ({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit })) });
   }
   // Resit untuk ibu bapa: pautan ada kunci rawak 128-bit, jadi tak boleh diteka.
   if (apa === 'resit' && req.method === 'GET') {
@@ -159,6 +180,12 @@ async function laluan(req, env) {
     if (!ID.test(id || '')) throw new Ralat(404, 'Tidak dijumpai.');
     if (apa === 'sahkan') return json(await sahkan(gh, env, id, satu(b.oleh, 80), url.origin));
     const f = await gh.baca(`rekod/${id}.json`); if (!f) throw new Ralat(404, 'Rekod tidak dijumpai.');
+    if (apa === 'reset-pin') {
+      if (!f.data.akaun) throw new Ralat(404, 'Bayaran ini tiada akaun ibu bapa.');
+      const p = `akaun/${f.data.akaun}.json`, a = await gh.baca(p), pin = pinRawak(), baru = await buatPin(pin);
+      if (a) await gh.kemas(p, baru, a.sha, 'Reset akaun'); else await gh.cipta(p, keB64(JSON.stringify(baru)), 'Reset akaun');
+      return json({ pin });
+    }
     if (apa === 'hantar') {
       if (f.data.status !== 'sah') throw new Ralat(409, 'Hanya resit yang sah boleh dihantar.');
       return json(await hantar(gh, env, f.data, f.sha, url.origin));

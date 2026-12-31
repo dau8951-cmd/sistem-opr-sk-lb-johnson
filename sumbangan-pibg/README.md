@@ -9,7 +9,7 @@ Satu halaman untuk dua kegunaan: ibu bapa bayar dan hantar slip, bendahari semak
 | Bahagian | Tempat |
 |---|---|
 | Halaman (`public/`) dan API (`src/index.js`) | Repo ini, dijalankan oleh Cloudflare Workers |
-| Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, `cop.png` | Repo private `dau8951-cmd/data-pibg-sklbj` |
+| Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, akaun `akaun/`, `cop.png` | Repo private `dau8951-cmd/data-pibg-sklbj` |
 | Token GitHub dan kod bendahari | Secret di Cloudflare sahaja |
 
 ## Pasang
@@ -39,6 +39,10 @@ Template Meta: nama `resit_pibg`, bahasa Malay (`ms`), kategori Utility.
 Butang jenis URL dinamik, teks "Lihat resit", alamat `https://ALAMAT-LAMAN-ANDA/?r={{1}}`.
 
 Kalau penghantaran gagal, resit tetap sah dan butang *Hantar semula* muncul pada rekod itu. "Sudah dihantar" bermaksud WhatsApp menerima permintaan, bukan bukti ibu bapa sudah membacanya.
+
+## Log masuk ibu bapa
+
+Ibu bapa boleh tetapkan PIN 6 digit semasa hantar slip, kemudian log masuk di tab *Akaun saya* dengan nombor telefon dan PIN itu. Hanya bayaran yang dihantar dengan PIN tersebut dipaparkan. Lima cubaan salah mengunci akaun 15 minit, dan tempoh itu berganda bagi setiap cubaan salah seterusnya. Bendahari boleh tekan *Reset PIN* pada rekod ibu bapa itu. Nombor telefon tidak disahkan dengan OTP, jadi pastikan orang yang minta reset memang pemilik nombor.
 
 ## Ubah tetapan
 

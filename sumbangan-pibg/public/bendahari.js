@@ -17,7 +17,7 @@ async function api(p,isi){
 const obj=async(p,isi)=>(await api(p,isi)).json();
 const ganti=r=>{const i=rows.findIndex(x=>x.id===r.id);i<0?rows.push(r):rows[i]=r;lukis()};
 const segar=async()=>{rows=(await obj('rekod')).rekod;lukis()};
-async function kerja(f){if(sibuk)return;sibuk=true;$('lMsg').textContent='';try{await f()}catch(e){$('lMsg').textContent=e?.pesan||'Ada masalah. Cuba lagi.'}finally{sibuk=false}}
+async function kerja(f){if(sibuk)return;sibuk=true;$('lMsg').textContent='';$('lMsg').className='msg bad';try{await f()}catch(e){$('lMsg').textContent=e?.pesan||'Ada masalah. Cuba lagi.'}finally{sibuk=false}}
 
 // ---------- Log masuk ----------
 const simpanKod=k=>{try{k?sessionStorage.setItem('pibg-kod',k):sessionStorage.removeItem('pibg-kod')}catch{}};
@@ -45,6 +45,7 @@ function baris(r){
  if(r.status==='tunggu')c.append(btn('Sahkan, wang sudah masuk',()=>sahkan(r)));else c.append(btn('Lihat resit',()=>resit(r),1));
  if(r.slip)c.append(btn('Lihat slip',()=>kerja(()=>lihatSlip(r)),1));
  if(r.status==='tunggu')c.append(btn('Edit',()=>buka(r),1),btn('Padam',()=>kerja(async()=>{await api('padam/'+r.id,{});rows=rows.filter(x=>x.id!==r.id);lukis()}),1,'Tekan lagi untuk padam'));
+ if(r.akaun)c.append(btn('Reset PIN',()=>kerja(async()=>{const{pin}=await obj('reset-pin/'+r.id,{});$('lMsg').className='msg keluarga';$('lMsg').textContent='PIN baru untuk '+(r.telefon||r.nama)+': '+pin+'. Beritahu melalui nombor itu sahaja. PIN ini tak akan dipaparkan lagi.';$('lMsg').scrollIntoView({block:'center'})}),1,'Tekan lagi untuk reset'));
  if(r.status==='sah')c.append(btn('Batalkan',()=>kerja(async()=>ganti(await obj('batal/'+r.id,{}))),1,'Tekan lagi untuk batal'));
  li.append(a,b,c);return li}
 // Rekod dan jumlah dipaparkan ikut tahun bayaran, bermula dengan tahun semasa
