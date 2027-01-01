@@ -99,15 +99,15 @@ async function ikutKelas(gh, murid) {
   }).join('; ');
 }
 // Anak yang membayar, untuk keluarga lebih seorang anak. Mesti salah seorang daripada senarai murid.
-function pilihAnak(murid, v, wajib) {
+function pilihAnak(murid, v) {
   const K = murid.split(';').map(x => x.trim()).filter(Boolean); if (K.length < 2) return '';
   const rata = x => { const i = x.lastIndexOf(','); return x.slice(0, i).replace(/\s+/g, ' ').trim().toLowerCase() + '|' + kunciKelas(x.slice(i + 1)); }, a = K.find(x => rata(x) === rata(satu(v, 130)));
-  if (!a && wajib) throw new Ralat(400, 'Pilih anak yang membayar.');
-  return a || '';
+  if (!a) throw new Ralat(400, 'Pilih anak yang membayar.');
+  return a;
 }
 async function tambah(gh, b, sumber, akaun) {
   const r = semak(b), jenis = semakSlip(b.slip);
-  r.murid = await ikutKelas(gh, r.murid); r.anakBayar = pilihAnak(r.murid, b.anakBayar, sumber === 'borang');
+  r.murid = await ikutKelas(gh, r.murid); r.anakBayar = pilihAnak(r.murid, b.anakBayar);
   const id = hariIni().replace(/-/g, '') + '-' + rawak(5);
   if (jenis) await gh.cipta(`slip/${id}.${jenis}`, b.slip, 'Slip ' + id);
   const rekod = { id, kunci: rawak(16), ...r, ...(akaun && { akaun }), slip: jenis, sumber, status: 'tunggu', dicipta: Date.now() };
@@ -157,7 +157,7 @@ async function laluan(req, env, ctx) {
     let akaun; const pin = String(b.pin || ''); if (!pin) throw new Ralat(400, 'Daftar akaun atau log masuk dahulu.');
     {
       if (!pinSah(pin)) throw new Ralat(400, 'PIN mesti 6 digit dan bukan nombor mudah seperti 123456 atau 000000.');
-      semak(b); semakSlip(b.slip); b.murid = await ikutKelas(gh, satu(b.murid, 1300)); pilihAnak(b.murid, b.anakBayar, true); // pastikan borang betul sebelum akaun dicipta
+      semak(b); semakSlip(b.slip); b.murid = await ikutKelas(gh, satu(b.murid, 1300)); pilihAnak(b.murid, b.anakBayar); // pastikan borang betul sebelum akaun dicipta
       akaun = await idAkaun(b.telefon); await hadPin(env, akaun);
       const { emel, nama, hubungan, murid } = semak(b), p = `akaun/${akaun}.json`, tahun = hariIni().slice(0, 4), profil = { nama, hubungan, murid, tahun };
       const s = await semakPin(gh, akaun, pin);

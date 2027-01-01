@@ -43,8 +43,7 @@ const kunci=r=>new Set([...anak(r).map(a=>a.toLowerCase()),...(tel(r)?[tel(r)]:[
 const keluarga=r=>{const k=kunci(r);return rows.filter(y=>y.id!==r.id&&y.status!=='batal'&&y.tarikh.slice(0,4)===r.tarikh.slice(0,4)&&[...kunci(y)].some(x=>k.has(x)))};
 function baris(r){
  const li=el('li',r.status),a=el('div'),b=el('div'),c=el('div','acts'),nm=el('p');nm.append(el('b','',r.nama),r.hubungan?' ('+r.hubungan.toLowerCase()+')':'');
- a.append(nm,el('p','keluarga',anak(r).length?'Keluarga '+anak(r).length+' anak':'Anak belum diisi'),...anak(r).map(x=>el('p','s',x)),el('p','s',[r.tujuan,tk(r.tarikh),r.cara,r.ruj&&'Ruj. '+r.ruj,r.telefon,r.emel].filter(Boolean).join(', ')));
- if(Resit.catatan(r))a.append(el('p','keluarga',Resit.catatan(r)));
+ a.append(nm,el('p','keluarga',anak(r).length?'Keluarga '+anak(r).length+' anak':'Anak belum diisi'),...anak(r).map(x=>{const u=Resit.utama(r);return u?el('p',x===u?'':'s',x===u?x+', '+rm(r.sen):x+', dibayar oleh '+Resit.hub(x,u)):el('p','s',x)}),el('p','s',[r.tujuan,tk(r.tarikh),r.cara,r.ruj&&'Ruj. '+r.ruj,r.telefon,r.emel].filter(Boolean).join(', ')));
  const sama=r.ruj&&r.status!=='batal'&&rows.find(y=>y.id!==r.id&&y.status!=='batal'&&y.ruj&&y.ruj.toLowerCase()===r.ruj.toLowerCase());
  if(sama)a.append(el('p','bad','Rujukan sama dengan rekod '+sama.nama+'. Semak dahulu.'));
  if(r.status!=='batal')keluarga(r).slice(0,3).forEach(y=>a.append(el('p','s','Keluarga sama: '+y.nama+', '+rm(y.sen)+', '+tk(y.tarikh)+(y.resit?', '+y.resit:', belum disahkan'))));
@@ -81,7 +80,7 @@ $('tSlip').onclick=()=>$('dSlip').close();
 const sahkan=r=>kerja(async()=>ganti(await obj('sahkan/'+r.id,{})));
 
 // ---------- Tambah dan edit ----------
-const isiBayar=v=>{const K=anak({murid:$('murid').value}),s=$('anakBayar');v??=s.value;$('anakBayarW').hidden=K.length<2;s.replaceChildren(new Option('Tidak dinyatakan',''),...K.map(k=>new Option(k,k)));s.value=K.includes(v)?v:''};$('murid').oninput=()=>isiBayar();
+const isiBayar=v=>{const K=anak({murid:$('murid').value}),s=$('anakBayar');v??=s.value;$('anakBayarW').hidden=K.length<2;s.replaceChildren(new Option('Pilih',''),...K.map(k=>new Option(k,k)));s.value=K.includes(v)?v:''};$('murid').oninput=()=>isiBayar();
 const fMsg=(t,b)=>{$('fMsg').textContent=t;$('fMsg').className='msg w'+(b?' bad':'')};
 function kosongkan(){edit=null;F.forEach(i=>$(i).value='');$('tujuan').value=TUJUAN;$('tarikh').value=hari();$('cara').value='DuitNow QR';$('fTajuk').textContent='Tambah bayaran';isiBayar('')}
 $('kosongkan').onclick=()=>{kosongkan();fMsg('')};
@@ -93,7 +92,7 @@ $('tampal').addEventListener('input',()=>{const m=$('tampal').value,g=k=>satu((m
  if([...$('cara').options].some(o=>o.value===g('Cara')))$('cara').value=g('Cara');fMsg('Maklumat sudah diisi. Semak dengan slip sebelum simpan.')});
 $('borang').onsubmit=async e=>{e.preventDefault();if(sibuk)return;
  const r={nama:satu($('nama').value),murid:satu($('murid').value),anakBayar:$('anakBayar').value,tujuan:satu($('tujuan').value),sen:sen($('jumlah').value),tarikh:$('tarikh').value,cara:$('cara').value,ruj:satu($('ruj').value),telefon:satu($('telefon').value),emel:satu($('emel').value),hubungan:$('hubungan').value};
- const x=[['nama','Isi nama pembayar.'],['tujuan','Isi tujuan.'],['sen','Isi jumlah yang sah, contohnya 25.50.'],['tarikh','Pilih tarikh bayaran.']].find(k=>!r[k[0]]);if(x){fMsg(x[1],1);$(x[0]==='sen'?'jumlah':x[0]).focus();return}
+ const x=[['nama','Isi nama pembayar.'],['tujuan','Isi tujuan.'],['sen','Isi jumlah yang sah, contohnya 25.50.'],['tarikh','Pilih tarikh bayaran.'],...($('anakBayarW').hidden?[]:[['anakBayar','Pilih anak yang membayar.']])].find(k=>!r[k[0]]);if(x){fMsg(x[1],1);$(x[0]==='sen'?'jumlah':x[0]).focus();return}
  const sama=r.ruj&&rows.find(y=>y.id!==edit&&y.status!=='batal'&&String(y.ruj).toLowerCase()===r.ruj.toLowerCase());if(sama){fMsg('Rujukan ini sudah ada pada rekod '+sama.nama+', '+rm(sama.sen)+'.',1);return}
  sibuk=true;$('simpan').disabled=true;
  try{ganti(await obj(edit?'edit/'+edit:'rekod',r));kosongkan();fMsg('Disimpan. Sahkan selepas jumlah ini muncul dalam penyata bank.')}
@@ -118,7 +117,7 @@ const pautan=r=>location.origin+'/?r='+r.id+'.'+r.kunci;
 const bukaWa=r=>open('https://wa.me/'+tel(r).replace(/^0/,'60')+'?text='+encodeURIComponent('Terima kasih atas sumbangan dan bayaran anda. Resit '+r.resit+', '+rm(r.sen)+': '+pautan(r)),'_blank','noopener');
 $('waResit').onclick=()=>bukaWa(kini);
 $('csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
- const isi=pilihan().sort((a,b)=>a.tarikh.localeCompare(b.tarikh)).map(r=>[r.resit,LABEL[r.status],tk(r.tarikh),r.nama,r.hubungan,r.telefon,r.emel,anak(r).length,r.murid,Resit.catatan(r),r.tujuan,(r.sen/100).toFixed(2),r.cara,r.ruj,r.oleh,tk(r.disah)]);
+ const isi=pilihan().sort((a,b)=>a.tarikh.localeCompare(b.tarikh)).map(r=>[r.resit,LABEL[r.status],tk(r.tarikh),r.nama,r.hubungan,r.telefon,r.emel,anak(r).length,Resit.utama(r)||r.murid,Resit.catatan(r),r.tujuan,(r.sen/100).toFixed(2),r.cara,r.ruj,r.oleh,tk(r.disah)]);
  const t='\ufeff'+[['No. resit','Status','Tarikh bayaran','Nama pembayar','Hubungan','Telefon','Email','Bilangan anak','Murid dan kelas','Catatan','Tujuan','Jumlah (RM)','Cara','Rujukan','Disahkan oleh','Tarikh resit'],...isi].map(l=>l.map(q).join(',')).join('\r\n');
  muatTurun('rekod-bayaran-pibg-'+(tahun||'semua')+'.csv',new Blob([t],{type:'text/csv'}))};
 

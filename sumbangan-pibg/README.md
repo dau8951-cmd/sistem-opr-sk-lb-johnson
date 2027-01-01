@@ -64,11 +64,11 @@ Setiap bendahari daftar sendiri di tab *Bendahari* dengan nama, email, password 
 
 ## Keluarga lebih seorang anak
 
-Ibu bapa pilih anak yang membayar. Catatan seperti "Dibayar melalui Siti, 4 Cerdas. Meliputi adik: Abu, 1 Cerdas." keluar pada resit, rekod bendahari dan CSV. Guru setiap anak nampak catatan dari sudut anak itu, contohnya "Dibayar oleh abang atau kakak" atau "Dibayar oleh adik". Abang atau adik ditentukan daripada nombor tahun pada nama kelas. Kalau tahun sama atau nama kelas tiada nombor, catatan guna "adik-beradik".
+Ibu bapa pilih anak yang membayar. Jumlah direkod pada nama anak itu sahaja, dan anak lain hanya ada catatan, contohnya "Bayaran ini meliputi adik: Abu, 1 Cerdas." pada resit dan CSV. Guru setiap anak nampak catatan dari sudut anak itu, contohnya "Dibayar oleh abang atau kakak" atau "Dibayar oleh adik". Abang atau adik ditentukan daripada nombor tahun pada nama kelas. Kalau tahun sama atau nama kelas tiada nombor, catatan guna "adik-beradik".
 
 ## Guru kelas
 
-Di tab *Bendahari*, isi nama semua kelas dalam *Senarai kelas*. Ibu bapa kemudian pilih kelas daripada senarai itu sahaja. Selagi senarai kosong, mereka taip sendiri. Selepas itu tekan *Buat kod guru* pada setiap kelas dan beri kod kepada guru kelas itu. Guru nampak nama murid kelasnya, status (sudah bayar, sedang disemak, belum bayar), tujuan, tarikh dan adik-beradik yang membayar sahaja. Nombor telefon, jumlah, slip dan resit tidak dipaparkan.
+Di tab *Bendahari*, isi nama semua kelas dalam *Senarai kelas*. Ibu bapa kemudian pilih kelas daripada senarai itu sahaja. Selagi senarai kosong, mereka taip sendiri. Selepas itu tekan *Buat kod guru* pada setiap kelas dan beri kod kepada guru kelas itu. Guru nampak nama murid kelasnya, status (sudah bayar, sedang disemak, belum bayar), jumlah, tujuan, tarikh dan adik-beradik yang membayar sahaja. Nombor telefon, slip dan resit tidak dipaparkan.
 
 Senarai dibina daripada akaun yang didaftar atau dikemas kini pada tahun semasa dan bayaran tahun semasa, jadi murid yang ibu bapanya belum daftar atau bayar tidak muncul. Buat kod baru setiap awal tahun supaya kod lama terbatal.
 
