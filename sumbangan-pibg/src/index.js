@@ -68,7 +68,7 @@ function github(env) {
 
 function semak(b) {
   const r = { nama: satu(b.nama, 120), murid: satu(b.murid, 1300), hubungan: satu(b.hubungan, 30), telefon: satu(b.telefon, 20).replace(/[^\d+]/g, ''), tujuan: satu(b.tujuan, 120), sen: Number(b.sen), tarikh: satu(b.tarikh, 10), cara: satu(b.cara, 30), ruj: satu(b.ruj, 60), emel: satu(b.emel, 200).toLowerCase() };
-  if (r.emel && !emelSah(r.emel)) throw new Ralat(400, 'Alamat email tidak betul. Betulkan, atau biarkan kosong.');
+  if (r.emel && !emelSah(r.emel)) throw new Ralat(400, 'Alamat email tidak betul.');
   if (!r.nama) throw new Ralat(400, 'Isi nama pembayar.');
   if (!r.tujuan) throw new Ralat(400, 'Isi tujuan bayaran.');
   if (!Number.isInteger(r.sen) || r.sen <= 0 || r.sen > 1e8) throw new Ralat(400, 'Jumlah tidak sah.');
@@ -136,6 +136,7 @@ async function laluan(req, env, ctx) {
     if (b.laman) return json({ id: '' }); // perangkap bot
     if (!satu(b.murid, 1300)) throw new Ralat(400, 'Isi nama murid dan kelas.');
     if (!nombor(b.telefon)) throw new Ralat(400, 'Isi nombor WhatsApp yang betul, contohnya 012-345 6789.');
+    if (!satu(b.emel, 200)) throw new Ralat(400, 'Isi alamat email.'); // bendahari masih boleh tambah bayaran tanpa email
     let akaun; const pin = String(b.pin || '');
     if (pin) {
       if (!pinSah(pin)) throw new Ralat(400, 'PIN mesti 6 digit dan bukan nombor mudah seperti 123456 atau 000000.');
@@ -161,7 +162,8 @@ async function laluan(req, env, ctx) {
     if (!profil.nama) throw new Ralat(400, 'Isi nama penuh.');
     if (!profil.murid) throw new Ralat(400, 'Isi nama dan kelas anak.');
     if (!nombor(b.telefon)) throw new Ralat(400, 'Isi nombor telefon yang betul, contohnya 012-345 6789.');
-    if (emel && !emelSah(emel)) throw new Ralat(400, 'Alamat email tidak betul. Betulkan, atau biarkan kosong.');
+    if (!emel) throw new Ralat(400, 'Isi alamat email.');
+    if (!emelSah(emel)) throw new Ralat(400, 'Alamat email tidak betul.');
     if (!/^\d{6}$/.test(pin)) throw new Ralat(400, 'PIN mesti 6 digit.');
     const akaun = await idAkaun(b.telefon), p = `akaun/${akaun}.json`; await hadPin(env, akaun);
     const s = await semakPin(gh, akaun, pin);

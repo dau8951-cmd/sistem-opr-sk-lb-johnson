@@ -12,7 +12,7 @@ const THN = new Date(Date.now() + 8 * 36e5).getUTCFullYear();
 let ok = 0; const semak = (n, f) => { f(); ok++; console.log('lulus:', n); };
 try {
   for (let i = 0; ; i++) { try { await fetch(U); break; } catch { if (i > 60) throw Error('wrangler tak hidup'); await new Promise(r => setTimeout(r, 400)); } }
-  const b = { nama: 'Contoh A', hubungan: 'Abang atau kakak', murid: 'Murid A, 3 Bestari', tujuan: 'Sumbangan PIBG', sen: 5000, tarikh: '2027-01-02', cara: 'DuitNow QR', ruj: 'T1', telefon: '012-555 0100', slip: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]).toString('base64') };
+  const b = { nama: 'Contoh A', hubungan: 'Abang atau kakak', murid: 'Murid A, 3 Bestari', tujuan: 'Sumbangan PIBG', sen: 5000, tarikh: '2027-01-02', cara: 'DuitNow QR', ruj: 'T1', telefon: '012-555 0100', emel: 'a@example.com', slip: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]).toString('base64') };
   let r = await minta('bayar', b, ''); assert.equal(r.j.wa, true); const A = r.j.id, KA = A + '.' + r.j.kunci;
   semak('borang disimpan bersama slip', () => { assert.equal(r.s, 201); assert.ok(fail.has(`rekod/${A}.json`) && fail.has(`slip/${A}.jpg`)); });
   r = await minta('resit/' + KA, null, ''); semak('ibu bapa nampak status tanpa cop', () => { assert.equal(r.j.status, 'tunggu'); assert.ok(!r.j.cop); });
@@ -50,6 +50,7 @@ try {
   await minta('masuk', { telefon: '0135550200', pin: '111222' }, ''); r = await minta('masuk', { telefon: '0135550200', pin: '482915' }, ''); semak('akaun dikunci selepas lima cubaan salah, PIN betul pun ditolak', () => { assert.equal(r.s, 403); assert.match(r.j.ralat, /dikunci/); });
   r = await minta('reset-pin/' + C, {}); const pinBaru = r.j.pin; r = await minta('masuk', { telefon: '0135550200', pin: pinBaru }, ''); semak('reset PIN membuka akaun', () => assert.equal(r.j.rekod.length, 1));
   // Email
+  peti.length = 0;
   r = await minta('rekod', { ...b, emel: 'a@b.com>\r\nRCPT TO:<x@y.com' }); semak('alamat email jahat ditolak', () => assert.equal(r.s, 400));
   r = await minta('bayar', { ...c, telefon: '014-555 0300', emel: 'Ibu@Example.com', ruj: 'E1' }, ''); const E = r.j.id; semak('borang dengan email diterima', () => assert.equal(r.j.emel, true));
   semak('tiada email sebelum disahkan', () => assert.equal(peti.length, 0));
@@ -67,6 +68,7 @@ try {
   // Daftar akaun dan guru kelas
   const d = { nama: 'Contoh D', hubungan: 'Ibu', murid: 'Murid D, 4 Cerdas; Murid E, tahun 1 cerdas', telefon: '016-555 0400', emel: 'd@example.com', pin: '571936' };
   r = await minta('daftar', { ...d, murid: '' }, ''); semak('daftar tanpa anak ditolak', () => assert.equal(r.s, 400));
+  r = await minta('daftar', { ...d, emel: '' }, ''); semak('daftar tanpa email ditolak', () => assert.equal(r.s, 400));
   r = await minta('daftar', d, ''); semak('daftar akaun', () => assert.equal(r.s, 201));
   r = await minta('daftar', { ...d, pin: '571937', nama: 'Orang lain' }, ''); semak('nombor yang sudah didaftar tak boleh diambil', () => assert.equal(r.s, 403));
   r = await minta('daftar', { ...d, nama: 'Contoh D Baru' }, ''); r = await minta('masuk', { telefon: d.telefon, pin: d.pin }, ''); semak('kemas kini maklumat akaun', () => { assert.equal(r.j.nama, 'Contoh D Baru'); assert.equal(r.j.murid, d.murid); assert.ok(!('garam' in r.j)); });

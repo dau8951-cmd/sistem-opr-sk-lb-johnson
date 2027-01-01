@@ -20,7 +20,7 @@
 <label class="w">Hubungan dengan murid<select id="hubungan"><option value="">Pilih</option><option>Ibu</option><option>Bapa</option><option>Penjaga</option><option>Abang atau kakak</option><option>Lain-lain</option></select></label>
 <div class="w" role="group" aria-labelledby="anakT"><b id="anakT">Anak di sekolah ini</b><small class="kecil">Masukkan nama semua adik-beradik yang masih belajar di sekolah ini, walaupun abang atau kakak yang bayar.</small><div id="anakW"></div><button type="button" id="tambahAnak" class="tambah">Tambah anak</button></div>
 <label class="w">Nombor WhatsApp<small>Untuk urusan resit bayaran ini.</small><input id="telefon" type="tel" autocomplete="tel" maxlength="20"></label>
-<label class="w">Email, kalau ada<small>Resit dihantar terus ke email ini selepas bayaran disahkan. Juga untuk tukar PIN kalau terlupa.</small><input id="emel" type="email" autocomplete="email" maxlength="120"></label>
+<label class="w">Email<small>Resit dihantar terus ke email ini selepas bayaran disahkan.</small><input id="emel" type="email" autocomplete="email" maxlength="120"></label>
 <label class="w" id="pinW">PIN akaun, kalau sudah daftar<small>Supaya bayaran ini masuk dalam akaun anda. Boleh dikosongkan.</small><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6"></label></fieldset>
 <fieldset hidden><label class="w">Jumlah dibayar (RM)<input id="jumlah" inputmode="decimal" autocomplete="off" placeholder="0.00" maxlength="12"></label>
 <label>Tarikh bayaran<input id="tarikh" type="date"></label><label>Cara bayaran<select id="cara"><option>DuitNow QR</option><option>Pindahan bank</option></select></label>
@@ -35,11 +35,11 @@
 </div><footer>Sebelum tekan bayar, pastikan nama penerima dalam aplikasi bank ialah PIBGSKLBJ atau Persatuan Ibu Bapa dan Guru SK LB Johnson. Resit bernombor dikeluarkan selepas bendahari semak wang sudah masuk.</footer></main>
 
 <main id="vAkaun">
-<section class="kad daftar" id="aDaftar"><div class="tajuk"><h2 id="dTajuk">Daftar akaun</h2><button type="button" id="dMasuk">Sudah ada akaun</button></div><p class="nota" id="dNota">Daftar sekali sahaja. Selepas ini borang bayaran diisi automatik, dan semua resit anda ada di satu tempat.</p>
+<section class="kad daftar" id="aDaftar"><div class="tajuk"><h2 id="dTajuk">Daftar akaun</h2><button type="button" id="dMasuk">Sudah ada akaun</button></div><p class="nota" id="dNota">Isi semua maklumat. Daftar sekali sahaja, selepas ini borang bayaran diisi automatik, dan semua resit anda ada di satu tempat.</p>
 <form id="dBorang" class="medan" novalidate><label class="w">Nama penuh<input id="dNama" autocomplete="name" maxlength="120"></label>
 <label class="w">Hubungan dengan murid<select id="dHubungan"><option value="">Pilih</option><option>Ibu</option><option>Bapa</option><option>Penjaga</option><option>Abang atau kakak</option><option>Lain-lain</option></select></label>
 <div class="w" role="group" aria-labelledby="dAnakT"><b id="dAnakT">Anak di sekolah ini</b><small class="kecil">Masukkan semua anak yang masih belajar di sekolah ini.</small><div id="dAnakW"></div><button type="button" class="tambah" id="dTambah">Tambah anak</button></div>
-<label>Nombor telefon<input id="dTel" type="tel" autocomplete="tel" maxlength="20"></label><label>Email, kalau ada<input id="dEmel" type="email" autocomplete="email" maxlength="120"></label>
+<label>Nombor telefon<input id="dTel" type="tel" autocomplete="tel" maxlength="20"></label><label>Email<input id="dEmel" type="email" autocomplete="email" maxlength="120"></label>
 <label class="w" id="dPinW">Cipta PIN 6 digit<small>Untuk log masuk. Jangan guna PIN bank anda.</small><input id="dPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6"></label>
 <p class="nota w" style="margin:0">Maklumat ini disimpan oleh PIBG untuk urusan bayaran. Guru kelas hanya nampak nama anak dan status bayaran.</p>
 <p class="err w" id="dRalat" role="alert" style="margin:0"></p><div class="baris w" style="margin:0"><button type="button" id="dBatal" hidden>Kembali</button><button class="p ke" id="dHantar">Daftar akaun</button></div></form></section>

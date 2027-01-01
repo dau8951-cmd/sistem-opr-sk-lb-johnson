@@ -29,7 +29,7 @@ Selepas bendahari tekan *Sahkan*, resit terus muncul pada pautan peribadi ibu ba
 
 ### Email melalui Gmail PIBG (percuma)
 
-Kalau ibu bapa isi email, resit dihantar terus ke situ. Email juga diguna untuk kod tukar PIN.
+Ibu bapa wajib isi email, dan resit dihantar terus ke situ. Untuk yang tiada email, bendahari boleh tambah bayaran mereka di tab *Bendahari* tanpa email. Email juga diguna untuk kod tukar PIN.
 
 1. Log masuk akaun Gmail PIBG dan hidupkan 2-Step Verification di https://myaccount.google.com/security.
 2. Buka https://myaccount.google.com/apppasswords, cipta satu App Password dan salin 16 huruf yang diberi.
