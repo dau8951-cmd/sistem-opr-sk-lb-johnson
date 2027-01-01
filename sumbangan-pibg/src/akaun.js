@@ -49,7 +49,7 @@ export async function guna(gh, id, kod, pin, dir = 'akaun') {
 }
 
 // Token log masuk bendahari: ditandatangani, sah 12 jam, dan terbatal bila password ditukar atau akaun dibuang.
-const kunciToken = env => crypto.subtle.importKey('raw', enc(env.GITHUB_TOKEN + '|' + env.KOD_BENDAHARI), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+const kunciToken = env => crypto.subtle.importKey('raw', enc('token-bendahari|' + env.GITHUB_TOKEN), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 export async function buatToken(env, id, a) {
   const isi = `${id}.${Date.now() + 432e5}.${a.garam.slice(0, 8)}`;
   return isi + '.' + hex(await crypto.subtle.sign('HMAC', await kunciToken(env), enc(isi)));

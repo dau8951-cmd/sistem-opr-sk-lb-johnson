@@ -23,12 +23,12 @@ async function kerja(f){if(sibuk)return;sibuk=true;$('lMsg').textContent='';$('l
 let saya='';
 const simpanKod=k=>{try{k?sessionStorage.setItem('pibg-bendahari',k):sessionStorage.removeItem('pibg-bendahari')}catch{}};
 const skrin=x=>{for(const i of['masuk','daftar','lupa','utama'])$(i).hidden=i!==x;for(const i of['mMsg','dMsg','kMsg','kNota'])$(i).textContent=''};
-function keluar(){kod='';rows=[];cop=null;saya='';simpanKod('');for(const i of['gMsg','pMsg','lMsg','xMsg'])$(i).textContent='';$('xKod').value='';$('xSenarai').replaceChildren();skrin('masuk');lukis()}
+function keluar(){kod='';rows=[];cop=null;saya='';simpanKod('');for(const i of['gMsg','pMsg','lMsg','xMsg'])$(i).textContent='';$('xPass').value='';$('xSenarai').replaceChildren();skrin('masuk');lukis()}
 async function masuk(k){kod=k;const[s,K]=await Promise.all([obj('siapa'),obj('kelas'),segar(),api('cop').then(r=>r.blob()).then(b=>cop=b)]);saya=s.nama;$('saya').textContent=s.nama;simpanKod(k);guru(K.kelas);ahli(s.senarai,s.emel);skrin('utama')}
 const hantar=(f,msg,g)=>$(f).onsubmit=async e=>{e.preventDefault();const b=$(f).querySelector('.p');$(msg).textContent='';b.disabled=true;try{await g()}catch(x){kod='';$(msg).textContent=x?.pesan||'Ada masalah. Cuba lagi.'}b.disabled=false};
 const padam=(...I)=>I.forEach(i=>$(i).value='');
 hantar('fMasuk','mMsg',async()=>{const j=await obj('b-masuk',{emel:$('mEmel').value,pass:$('mPass').value});await masuk(j.token);padam('mPass')});
-hantar('fDaftar','dMsg',async()=>{const j=await obj('b-daftar',{nama:$('dNama').value,emel:$('dEmel').value,pass:$('dPass').value,kod:$('dKod').value});await masuk(j.token);padam('dNama','dEmel','dPass','dKod')});
+hantar('fDaftar','dMsg',async()=>{const j=await obj('b-daftar',{nama:$('dNama').value,emel:$('dEmel').value,pass:$('dPass').value});await masuk(j.token);padam('dNama','dEmel','dPass');$('keDaftar').hidden=true});
 hantar('fLupa','kMsg',async()=>{const emel=$('kEmel').value,pass=$('kPass').value;await obj('b-tukar',{emel,pass,kod:$('kKod').value});const j=await obj('b-masuk',{emel,pass});await masuk(j.token);padam('kKod','kPass')});
 $('kHantar').onclick=async()=>{$('kMsg').textContent=$('kNota').textContent='';$('kHantar').disabled=true;try{await obj('b-lupa',{emel:$('kEmel').value});$('kNota').textContent='Kalau email ini ada akaun, kod akan sampai sekejap lagi. Semak folder spam juga. Tunggu 2 minit sebelum minta kod baru.'}catch(x){$('kMsg').textContent=x?.pesan||'Cuba lagi.'}$('kHantar').disabled=false};
 $('keDaftar').onclick=()=>skrin('daftar');$('keLupa').onclick=()=>{$('kEmel').value=$('mEmel').value;skrin('lupa')};document.querySelectorAll('.b-balik').forEach(b=>b.onclick=()=>skrin('masuk'));
@@ -106,8 +106,10 @@ function guru(K){dispatchEvent(new CustomEvent('kelas',{detail:[...K]}));$('gSen
 $('fGuru').onsubmit=e=>{e.preventDefault();const k=$('gKelas').value;if(!k.trim())return pesan('gMsg','Isi nama kelas dahulu.',1);kerjaDi('gMsg',async()=>{guru((await obj('kelas-tambah',{kelas:k})).kelas);$('gKelas').value='';pesan('gMsg','Senarai kelas sudah disimpan.')})};
 $('fPin').onsubmit=e=>{e.preventDefault();const t=satu($('pTel').value);if(!t)return pesan('pMsg','Isi nombor telefon dahulu.',1);kerjaDi('pMsg',async()=>{const{pin}=await obj('reset-telefon',{telefon:t});$('pTel').value='';pesan('pMsg','PIN baru untuk '+t+': '+pin+'. Beritahu melalui nombor itu sahaja. PIN ini tak akan dipaparkan lagi.')})};
 
-function ahli(S,emel){$('xSenarai').replaceChildren(...S.map(a=>{const li=el('li'),d=el('div'),c=el('div','acts');d.append(el('b','',a.nama),el('p','s',a.emel));li.append(d);
- if(a.emel!==emel){c.append(btn('Buang',()=>kerjaDi('xMsg',async()=>{ahli((await obj('b-buang',{emel:a.emel,kod:$('xKod').value})).senarai,emel);$('xKod').value='';pesan('xMsg','Akaun '+a.nama+' sudah dibuang.')}),1,'Tekan lagi untuk buang'));li.append(el('div','tag'),c)}else li.append(el('div','tag sah','Anda'));return li}))}
+let emelSaya='';
+$('fTambah').onsubmit=e=>{e.preventDefault();kerjaDi('xMsg',async()=>{const nama=satu($('xNama').value);ahli((await obj('b-tambah',{nama,emel:$('xEmel').value,pass:$('xPass').value})).senarai,emelSaya);padam('xNama','xEmel','xPass');pesan('xMsg',nama+' sudah ditambah dan boleh log masuk sekarang.')})};
+function ahli(S,emel){emelSaya=emel;$('xSenarai').replaceChildren(...S.map(a=>{const li=el('li'),d=el('div'),c=el('div','acts');d.append(el('b','',a.nama),el('p','s',a.emel));li.append(d);
+ if(a.emel!==emel){c.append(btn('Buang',()=>kerjaDi('xMsg',async()=>{ahli((await obj('b-buang',{emel:a.emel})).senarai,emel);pesan('xMsg','Akaun '+a.nama+' sudah dibuang.')}),1,'Tekan lagi untuk buang'));li.append(el('div','tag'),c)}else li.append(el('div','tag sah','Anda'));return li}))}
 
 // ---------- Resit ----------
 async function resit(r){kini=r;$('waResit').hidden=r.status!=='sah';await lukisResit($('resit'),r,cop);if(!$('dlg').open)$('dlg').showModal()}
@@ -122,6 +124,8 @@ $('csv').onclick=()=>{const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'
  muatTurun('rekod-bayaran-pibg-'+(tahun||'semua')+'.csv',new Blob([t],{type:'text/csv'}))};
 
 $('tarikh').value=hari();lukis();
+// Borang daftar hanya ditunjukkan selagi belum ada bendahari langsung
+let disemak=false;const semakKosong=async()=>{if(disemak||kod||location.hash!=='#bendahari')return;disemak=true;try{if((await obj('b-status')).kosong){$('keDaftar').hidden=false;if(!$('masuk').hidden)skrin('daftar')}}catch{disemak=false}};addEventListener('hashchange',semakKosong);
 let lama='';try{lama=sessionStorage.getItem('pibg-bendahari')||''}catch{}
-if(lama)masuk(lama).catch(e=>{keluar();$('mMsg').textContent=e?.pesan||''});
+if(lama)masuk(lama).catch(e=>{keluar();$('mMsg').textContent=e?.pesan||''});else semakKosong();
 }

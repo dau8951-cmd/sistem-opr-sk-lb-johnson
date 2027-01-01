@@ -2,7 +2,7 @@
 
 Satu halaman dengan tiga tab: *Daftar Akaun*, *Bendahari* dan *Guru Kelas*. Ibu bapa daftar sekali, kemudian terus ke bayaran. Tiada Google Apps Script. Semua rekod disimpan sebagai fail dalam repo GitHub **private** `data-pibg-sklbj`.
 
-> Repo kod ini public. Jangan letak rekod murid, slip, cop PIBG, token atau kod bendahari di sini.
+> Repo kod ini public. Jangan letak rekod murid, slip, cop PIBG, token atau password di sini.
 
 ## Cara ia berfungsi
 
@@ -10,16 +10,15 @@ Satu halaman dengan tiga tab: *Daftar Akaun*, *Bendahari* dan *Guru Kelas*. Ibu 
 |---|---|
 | Halaman (`public/`) dan API (`src/index.js`) | Repo ini, dijalankan oleh Cloudflare Workers |
 | Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, akaun ibu bapa `akaun/`, akaun bendahari `bendahari/`, kod guru `guru.json`, `cop.png` | Repo private `dau8951-cmd/data-pibg-sklbj` |
-| Token GitHub, kod bendahari dan App Password Gmail | Secret di Cloudflare sahaja |
+| Token GitHub dan App Password Gmail | Secret di Cloudflare sahaja |
 
 ## Pasang
 
 1. **Token GitHub.** Buka https://github.com/settings/personal-access-tokens/new. Pilih *Only select repositories* dan pilih `data-pibg-sklbj` sahaja. Di bawah *Repository permissions*, tetapkan *Contents* kepada *Read and write*. Salin token.
 2. **Cloudflare.** Di Workers & Pages pilih *Create application*, *GitHub*, kemudian repo ini. Nama Worker mesti `sumbangan-pibg-sklbj` dan *root directory* `sumbangan-pibg`. Pilih branch yang ada folder ini, kemudian *Save and Deploy*.
-3. **Secret.** Dalam *Settings*, *Variables and Secrets* Worker itu, tambah dua *Secret*:
-   - `GITHUB_TOKEN`: token dari langkah 1
-   - `KOD_BENDAHARI`: kod pendaftaran bendahari pilihan sendiri, sekurang-kurangnya 12 aksara
-4. Buka alamat `workers.dev` yang diberi, hantar satu slip contoh, sahkan di tab Bendahari, kemudian batalkan.
+3. **Secret.** Dalam *Settings*, *Variables and Secrets* Worker itu, tambah *Secret* `GITHUB_TOKEN` dengan token dari langkah 1. Kalau Gmail sudah sedia, tambah juga `GMAIL_USER` dan `GMAIL_APP_PASSWORD` (lihat bawah).
+4. **Daftar bendahari pertama serta-merta.** Buka alamat `workers.dev` yang diberi, pergi ke tab *Bendahari* dan daftar. Orang pertama yang mendaftar jadi bendahari, jadi buat ini sebelum sebarkan alamat itu.
+5. Daftar satu akaun ibu bapa contoh, hantar satu slip contoh, sahkan di tab Bendahari, kemudian batalkan.
 
 Token ada tarikh luput. Bila tamat, borang akan beralih kepada mesej WhatsApp sehingga token baru dimasukkan.
 
@@ -60,7 +59,9 @@ Ibu bapa daftar sekali di tab *Daftar Akaun* dengan nama, semua anak, nombor tel
 
 ## Akaun bendahari
 
-Setiap bendahari daftar sendiri di tab *Bendahari* dengan nama, email, password dan kod pendaftaran (`KOD_BENDAHARI`). Kod itu hanya untuk mendaftar dan membuang akaun, bukan untuk log masuk, jadi beri kepada bendahari sahaja. Nama pengesah pada resit diambil daripada akaun yang log masuk. Bila bendahari bertukar, buang akaun lama dalam kad *Akaun bendahari* dan tukar `KOD_BENDAHARI` di Cloudflare. Semua bendahari perlu log masuk semula selepas itu. *Lupa password* perlukan Gmail yang sudah dipasang.
+Pendaftaran di tab *Bendahari* hanya terbuka selagi belum ada sesiapa. Selepas bendahari pertama mendaftar, ia ditutup, dan bendahari lain ditambah oleh bendahari sedia ada dalam kad *Akaun bendahari*. Setiap bendahari log masuk dengan email dan password sendiri, dan nama pengesah pada resit diambil daripada akaun itu. Semua bendahari boleh tambah atau buang bendahari lain, tetapi bukan diri sendiri. *Lupa password* perlukan Gmail yang sudah dipasang.
+
+Kalau orang lain sempat mendaftar dahulu, atau semua bendahari hilang akses, padam fail dalam folder `bendahari/` di repo data. Pendaftaran akan terbuka semula.
 
 ## Keluarga lebih seorang anak
 

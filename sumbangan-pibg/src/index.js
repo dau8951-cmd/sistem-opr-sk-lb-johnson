@@ -235,20 +235,28 @@ async function laluan(req, env, ctx) {
     let c = ''; if (cop) for (const x of new Uint8Array(cop)) c += String.fromCharCode(x);
     return json({ nama, hubungan, murid, anakBayar, tujuan, sen, tarikh, cara, ruj, status, resit, oleh, disah, cop: c && btoa(c) });
   }
-  if ((env.KOD_BENDAHARI || '').length < 12) throw new Ralat(503, 'KOD_BENDAHARI belum diisi atau kurang daripada 12 aksara.');
-  // Akaun bendahari. Akaun baru hanya boleh dibuat oleh orang yang ada kod pendaftaran (KOD_BENDAHARI).
+  // Akaun bendahari. Pendaftaran hanya terbuka selagi belum ada sesiapa. Selepas itu, bendahari sedia ada yang tambah akaun baru.
+  const passSah = p => { if (p.length < 10 || p.length > 100 || new Set(p).size < 5) throw new Ralat(400, 'Password mesti sekurang-kurangnya 10 aksara dan tidak berulang-ulang.'); };
+  const ciptaBendahari = async b => {
+    const nama = satu(b.nama, 80), emel = satu(b.emel, 200).toLowerCase(), pass = String(b.pass || '');
+    if (!nama) throw new Ralat(400, 'Isi nama penuh.'); if (!emelSah(emel)) throw new Ralat(400, 'Isi alamat email yang betul.'); passSah(pass);
+    const bid = await idBendahari(emel), a = { nama, emel, ...await buatPin(pass) };
+    if (!await gh.cipta(`bendahari/${bid}.json`, keB64(JSON.stringify(a)), 'Akaun bendahari')) throw new Ralat(409, 'Email ini sudah ada akaun.');
+    return { bid, a };
+  };
+  if (apa === 'b-status' && req.method === 'GET') {
+    if (env.HAD_BENDAHARI && !(await env.HAD_BENDAHARI.limit({ key: 'status' + ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
+    return json({ kosong: !(await gh.semua('bendahari')).length });
+  }
   if (/^b-(daftar|masuk|lupa|tukar)$/.test(apa) && req.method === 'POST') {
     if (env.HAD_BORANG && !(await env.HAD_BORANG.limit({ key: 'bendahari' + ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
     const b = await badan(), emel = satu(b.emel, 200).toLowerCase(), pass = String(b.pass || '');
     if (!emelSah(emel)) throw new Ralat(400, 'Isi alamat email yang betul.');
-    const bid = await idBendahari(emel), passSah = () => { if (pass.length < 10 || pass.length > 100 || new Set(pass).size < 5) throw new Ralat(400, 'Password mesti sekurang-kurangnya 10 aksara dan tidak berulang-ulang.'); };
     if (apa === 'b-daftar') {
-      const nama = satu(b.nama, 80); if (!nama) throw new Ralat(400, 'Isi nama penuh.'); passSah();
-      if (!await samaKod(String(b.kod || ''), env.KOD_BENDAHARI)) throw new Ralat(403, 'Kod pendaftaran salah.');
-      const a = { nama, emel, ...await buatPin(pass) };
-      if (!await gh.cipta(`bendahari/${bid}.json`, keB64(JSON.stringify(a)), 'Akaun bendahari')) throw new Ralat(409, 'Email ini sudah ada akaun. Log masuk, atau tekan Lupa password.');
-      return json({ token: await buatToken(env, bid, a), nama }, 201);
+      if ((await gh.semua('bendahari')).length) throw new Ralat(403, 'Pendaftaran sudah ditutup. Minta bendahari sedia ada tambah akaun anda.');
+      const { bid, a } = await ciptaBendahari(b); return json({ token: await buatToken(env, bid, a), nama: a.nama }, 201);
     }
+    const bid = await idBendahari(emel);
     await hadPin(env, apa + bid);
     if (apa === 'b-masuk') {
       const s = await semakPin(gh, bid, pass.slice(0, 100), 'bendahari'); if (!s.ok) throw new Ralat(403, s.pesan);
@@ -256,7 +264,7 @@ async function laluan(req, env, ctx) {
     }
     if (!adaEmel(env)) throw new Ralat(503, 'Kod email belum diaktifkan. GMAIL_USER dan GMAIL_APP_PASSWORD perlu diisi di Cloudflare.');
     if (apa === 'b-lupa') { ctx.waitUntil(mintaKod(gh, bid, (ke, kod) => emelKod(env, ke, kod, 'password'), 'bendahari').catch(e => console.error(e?.message))); return json({ ok: true }); }
-    passSah();
+    passSah(pass);
     if (!/^\d{6}$/.test(String(b.kod || '')) || !await guna(gh, bid, String(b.kod), pass, 'bendahari')) throw new Ralat(403, 'Kod salah atau sudah tamat. Minta kod baru kalau perlu.');
     return json({ ok: true });
   }
@@ -278,8 +286,8 @@ async function laluan(req, env, ctx) {
   if (req.method === 'POST') {
     const b = await badan();
     if (apa === 'rekod') return json(await tambah(gh, b, 'bendahari'), 201);
+    if (apa === 'b-tambah') { await ciptaBendahari(b); return json({ senarai: await senarai() }, 201); }
     if (apa === 'b-buang') {
-      if (!await samaKod(String(b.kod || ''), env.KOD_BENDAHARI)) throw new Ralat(403, 'Kod pendaftaran salah.');
       if (b.emel === saya.emel) throw new Ralat(400, 'Anda tak boleh buang akaun sendiri.');
       const p = `bendahari/${await idBendahari(String(b.emel))}.json`, a = await gh.baca(p); if (!a) throw new Ralat(404, 'Akaun ini tidak dijumpai.');
       await gh.padam(p, a.sha, 'Buang akaun bendahari'); return json({ senarai: (await senarai()).filter(x => x.emel !== b.emel) });
