@@ -147,15 +147,15 @@ async function laluan(req, env, ctx) {
     if (!satu(b.murid, 1300)) throw new Ralat(400, 'Isi nama murid dan kelas.');
     if (!nombor(b.telefon)) throw new Ralat(400, 'Isi nombor WhatsApp yang betul, contohnya 012-345 6789.');
     if (!satu(b.emel, 200)) throw new Ralat(400, 'Isi alamat email.'); // bendahari masih boleh tambah bayaran tanpa email
-    let akaun; const pin = String(b.pin || '');
-    if (pin) {
+    let akaun; const pin = String(b.pin || ''); if (!pin) throw new Ralat(400, 'Daftar akaun atau log masuk dahulu.');
+    {
       if (!pinSah(pin)) throw new Ralat(400, 'PIN mesti 6 digit dan bukan nombor mudah seperti 123456 atau 000000.');
       semak(b); semakSlip(b.slip); b.murid = await ikutKelas(gh, satu(b.murid, 1300)); // pastikan borang betul sebelum akaun dicipta
       akaun = await idAkaun(b.telefon); await hadPin(env, akaun);
       const { emel, nama, hubungan, murid } = semak(b), p = `akaun/${akaun}.json`, tahun = hariIni().slice(0, 4), profil = { nama, hubungan, murid, tahun };
       const s = await semakPin(gh, akaun, pin);
       if (s.tiada) { if (!await gh.cipta(p, keB64(JSON.stringify({ ...await buatPin(pin), ...profil, emel })), 'Akaun')) throw new Ralat(409, 'Cuba hantar sekali lagi.'); }
-      else if (!s.ok) throw new Ralat(403, s.pesan.startsWith('Akaun') ? s.pesan : 'Nombor ini sudah ada PIN lain. Betulkan PIN, atau kosongkan untuk teruskan tanpa log masuk.');
+      else if (!s.ok) throw new Ralat(403, s.pesan.startsWith('Akaun') ? s.pesan : 'PIN akaun ini sudah bertukar. Log masuk semula.');
       else { // PIN betul: isi email baru, dan maklumat anak kalau belum ada untuk tahun ini
         const a = await gh.baca(p), baru = { ...a.data, ...(a.data.tahun !== tahun && profil), ...(emel && { emel }) };
         if (JSON.stringify(baru) !== JSON.stringify(a.data)) await gh.kemas(p, baru, a.sha, 'Akaun');
@@ -206,7 +206,7 @@ async function laluan(req, env, ctx) {
     const akaun = await idAkaun(b.telefon); await hadPin(env, akaun);
     const s = await semakPin(gh, akaun, pin); if (!s.ok) throw new Ralat(403, s.pesan);
     const a = (await gh.baca(`akaun/${akaun}.json`))?.data || {};
-    return json({ emel: a.emel || '', nama: a.nama || '', hubungan: a.hubungan || '', murid: a.murid || '', rekod: (await gh.semua()).filter(r => r.akaun === akaun).sort((a, b) => b.dicipta - a.dicipta).map(({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit }) => ({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit })) });
+    return json({ emel: a.emel || '', nama: a.nama || '', hubungan: a.hubungan || '', murid: a.murid || '', tahun: a.tahun || '', rekod: (await gh.semua()).filter(r => r.akaun === akaun).sort((a, b) => b.dicipta - a.dicipta).map(({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit }) => ({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit })) });
   }
   // Lupa PIN. Jawapan sentiasa sama, jadi orang luar tak boleh tahu nombor mana yang ada akaun.
   if ((apa === 'lupa' || apa === 'tukar-pin') && req.method === 'POST') {

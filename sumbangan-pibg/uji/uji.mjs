@@ -12,7 +12,7 @@ const THN = new Date(Date.now() + 8 * 36e5).getUTCFullYear();
 let ok = 0; const semak = (n, f) => { f(); ok++; console.log('lulus:', n); };
 try {
   for (let i = 0; ; i++) { try { await fetch(U); break; } catch { if (i > 60) throw Error('wrangler tak hidup'); await new Promise(r => setTimeout(r, 400)); } }
-  const b = { nama: 'Contoh A', hubungan: 'Abang atau kakak', murid: 'Murid A, 3 Bestari', tujuan: 'Sumbangan PIBG', sen: 5000, tarikh: '2027-01-02', cara: 'DuitNow QR', ruj: 'T1', telefon: '012-555 0100', emel: 'a@example.com', slip: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]).toString('base64') };
+  const b = { nama: 'Contoh A', hubungan: 'Abang atau kakak', murid: 'Murid A, 3 Bestari', tujuan: 'Sumbangan PIBG', sen: 5000, tarikh: '2027-01-02', cara: 'DuitNow QR', ruj: 'T1', telefon: '012-555 0100', emel: 'a@example.com', pin: '264813', slip: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]).toString('base64') };
   let r = await minta('bayar', b, ''); assert.equal(r.j.wa, true); const A = r.j.id, KA = A + '.' + r.j.kunci;
   semak('borang disimpan bersama slip', () => { assert.equal(r.s, 201); assert.ok(fail.has(`rekod/${A}.json`) && fail.has(`slip/${A}.jpg`)); });
   r = await minta('resit/' + KA, null, ''); semak('ibu bapa nampak status tanpa cop', () => { assert.equal(r.j.status, 'tunggu'); assert.ok(!r.j.cop); });
@@ -42,11 +42,11 @@ try {
   r = await minta('bayar', { ...c, pin: '123456' }, ''); semak('PIN mudah ditolak', () => assert.equal(r.s, 400));
   r = await minta('bayar', c, ''); const C = r.j.id; semak('akaun dicipta semasa hantar slip', () => { assert.equal(r.s, 201); const f = [...fail].find(([p]) => p.startsWith('akaun/')); assert.ok(f && !f[1].toString().includes('482915')); });
   r = await minta('bayar', { ...c, pin: '739104', ruj: 'P2' }, ''); semak('PIN lain untuk nombor sama ditolak', () => assert.equal(r.s, 403));
-  r = await minta('bayar', { ...c, pin: '', ruj: 'P3' }, ''); const TP = r.j.id; semak('boleh hantar tanpa PIN', () => assert.equal(r.s, 201));
-  r = await minta('masuk', { telefon: '+60135550200', pin: '482915' }, ''); semak('log masuk hanya nampak bayaran akaun sendiri', () => { assert.deepEqual(r.j.rekod.map(x => x.id), [C]); assert.ok(TP && !('akaun' in r.j.rekod[0])); });
-  r = await minta('masuk', { telefon: '0125550100', pin: '482915' }, ''); semak('nombor tanpa akaun ditolak', () => assert.equal(r.s, 403));
+  r = await minta('bayar', { ...c, pin: '', ruj: 'P3' }, ''); semak('bayar tanpa akaun ditolak', () => assert.equal(r.s, 400));
+  r = await minta('masuk', { telefon: '+60135550200', pin: '482915' }, ''); semak('log masuk hanya nampak bayaran akaun sendiri', () => { assert.deepEqual(r.j.rekod.map(x => x.id), [C]); assert.ok(!('akaun' in r.j.rekod[0])); });
+  r = await minta('masuk', { telefon: '0125550199', pin: '482915' }, ''); semak('nombor tanpa akaun ditolak', () => assert.equal(r.s, 403));
   r = await minta('reset-pin/' + C, {}, ''); semak('reset PIN terkunci tanpa kod', () => assert.equal(r.s, 401));
-  { const p = [...fail.keys()].find(p => p.startsWith('akaun/')), a = JSON.parse(fail.get(p)); fail.set(p, Buffer.from(JSON.stringify({ ...a, gagal: 4 }))); }
+  { const p = [...fail.keys()].filter(p => p.startsWith('akaun/')).at(-1), a = JSON.parse(fail.get(p)); fail.set(p, Buffer.from(JSON.stringify({ ...a, gagal: 4 }))); }
   await minta('masuk', { telefon: '0135550200', pin: '111222' }, ''); r = await minta('masuk', { telefon: '0135550200', pin: '482915' }, ''); semak('akaun dikunci selepas lima cubaan salah, PIN betul pun ditolak', () => { assert.equal(r.s, 403); assert.match(r.j.ralat, /dikunci/); });
   r = await minta('reset-pin/' + C, {}); const pinBaru = r.j.pin; r = await minta('masuk', { telefon: '0135550200', pin: pinBaru }, ''); semak('reset PIN membuka akaun', () => assert.equal(r.j.rekod.length, 1));
   // Email
