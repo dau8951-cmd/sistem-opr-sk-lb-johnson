@@ -9,7 +9,7 @@ Satu halaman dengan tiga tab: *Daftar Akaun*, *Bendahari* dan *Guru Kelas*. Ibu 
 | Bahagian | Tempat |
 |---|---|
 | Halaman (`public/`) dan API (`src/index.js`) | Repo ini, dijalankan oleh Cloudflare Workers |
-| Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, akaun `akaun/`, kod guru `guru.json`, `cop.png` | Repo private `dau8951-cmd/data-pibg-sklbj` |
+| Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, akaun ibu bapa `akaun/`, akaun bendahari `bendahari/`, kod guru `guru.json`, `cop.png` | Repo private `dau8951-cmd/data-pibg-sklbj` |
 | Token GitHub, kod bendahari dan App Password Gmail | Secret di Cloudflare sahaja |
 
 ## Pasang
@@ -18,7 +18,7 @@ Satu halaman dengan tiga tab: *Daftar Akaun*, *Bendahari* dan *Guru Kelas*. Ibu 
 2. **Cloudflare.** Di Workers & Pages pilih *Create application*, *GitHub*, kemudian repo ini. Nama Worker mesti `sumbangan-pibg-sklbj` dan *root directory* `sumbangan-pibg`. Pilih branch yang ada folder ini, kemudian *Save and Deploy*.
 3. **Secret.** Dalam *Settings*, *Variables and Secrets* Worker itu, tambah dua *Secret*:
    - `GITHUB_TOKEN`: token dari langkah 1
-   - `KOD_BENDAHARI`: kod log masuk pilihan sendiri, sekurang-kurangnya 12 aksara
+   - `KOD_BENDAHARI`: kod pendaftaran bendahari pilihan sendiri, sekurang-kurangnya 12 aksara
 4. Buka alamat `workers.dev` yang diberi, hantar satu slip contoh, sahkan di tab Bendahari, kemudian batalkan.
 
 Token ada tarikh luput. Bila tamat, borang akan beralih kepada mesej WhatsApp sehingga token baru dimasukkan.
@@ -58,6 +58,10 @@ Kalau penghantaran gagal, resit tetap sah dan butang *Hantar semula* muncul pada
 
 Ibu bapa daftar sekali di tab *Daftar Akaun* dengan nama, semua anak, nombor telefon dan PIN 6 digit, kemudian log masuk dengan nombor telefon dan PIN itu. Selepas itu nama, anak dan nombor diambil daripada akaun, jadi borang bayaran hanya minta jumlah dan slip. Pada tahun baru, mereka diminta semak kelas anak sebelum boleh bayar. Hanya bayaran yang dihantar dengan PIN tersebut dipaparkan. Lima cubaan salah mengunci akaun 15 minit, dan tempoh itu berganda bagi setiap cubaan salah seterusnya. Kalau terlupa, ibu bapa tekan *Lupa PIN* dan terima kod melalui email akaun itu. Kod sah 15 minit, satu setiap 2 minit dan paling banyak lima sehari. Yang tiada email boleh minta bendahari tekan *Reset PIN* pada rekodnya, atau guna kad *Reset PIN ibu bapa*. Reset oleh bendahari membuang email lama daripada akaun, dan email diisi semula pada bayaran seterusnya. Nombor telefon tidak disahkan dengan OTP, jadi pastikan orang yang minta reset memang pemilik nombor.
 
+## Akaun bendahari
+
+Setiap bendahari daftar sendiri di tab *Bendahari* dengan nama, email, password dan kod pendaftaran (`KOD_BENDAHARI`). Kod itu hanya untuk mendaftar dan membuang akaun, bukan untuk log masuk, jadi beri kepada bendahari sahaja. Nama pengesah pada resit diambil daripada akaun yang log masuk. Bila bendahari bertukar, buang akaun lama dalam kad *Akaun bendahari* dan tukar `KOD_BENDAHARI` di Cloudflare. Semua bendahari perlu log masuk semula selepas itu. *Lupa password* perlukan Gmail yang sudah dipasang.
+
 ## Guru kelas
 
 Di tab *Bendahari*, isi nama semua kelas dalam *Senarai kelas*. Ibu bapa kemudian pilih kelas daripada senarai itu sahaja. Selagi senarai kosong, mereka taip sendiri. Selepas itu tekan *Buat kod guru* pada setiap kelas dan beri kod kepada guru kelas itu. Guru nampak nama murid kelasnya, status (sudah bayar, sedang disemak, belum bayar), tujuan dan tarikh sahaja. Nombor telefon, jumlah, slip dan resit tidak dipaparkan.
@@ -72,7 +76,7 @@ Baris `TUJUAN` dan `WA` di atas `public/ibubapa.js` ialah senarai tujuan bayaran
 
 - Rekod yang dipadam masih ada dalam sejarah commit repo data.
 - Resit yang sudah keluar tak boleh diedit atau dipadam, hanya dibatalkan.
-- Semua bendahari berkongsi satu kod. Nama pengesah pada resit ditaip sendiri.
+- Log masuk bendahari tamat selepas 12 jam, bila tab ditutup, atau bila password ditukar.
 
 ## Ujian
 

@@ -3,10 +3,11 @@
 //   slip/<id>.jpg     gambar atau PDF slip
 //   resit/<no>.json   penanda supaya nombor resit tidak berulang
 //   akaun/<id>.json   PIN ibu bapa (cincang) dan email untuk tukar PIN
+//   bendahari/<id>.json  akaun bendahari: nama, email dan password (cincang)
 //   guru.json         kelas dan kod guru (cincang)
 //   cop.png           cop PIBG, dihantar kepada bendahari yang sudah log masuk sahaja
 import { hantarResit, nombor } from './hantar.js';
-import { idAkaun, semakPin, buatPin, pinSah, pinRawak, mintaKod, guna } from './akaun.js';
+import { idAkaun, semakPin, buatPin, pinSah, pinRawak, mintaKod, guna, idBendahari, buatToken, semakToken } from './akaun.js';
 import { kunciKelas, kodBaru, cincangKod, senaraiKelas } from './guru.js';
 import { adaEmel, emelSah, emelResit, emelKod } from './emel.js';
 
@@ -114,7 +115,6 @@ async function hantar(gh, env, r, sha, asal) {
   return baru;
 }
 async function sahkan(gh, env, id, oleh, asal) {
-  if (!oleh) throw new Ralat(400, 'Isi nama pengesah dahulu.');
   const f = await gh.baca(`rekod/${id}.json`);
   if (!f) throw new Ralat(404, 'Rekod tidak dijumpai.');
   if (f.data.status !== 'tunggu') throw new Ralat(409, 'Rekod ini sudah disahkan atau dibatalkan.');
@@ -228,11 +228,38 @@ async function laluan(req, env, ctx) {
     let c = ''; if (cop) for (const x of new Uint8Array(cop)) c += String.fromCharCode(x);
     return json({ nama, hubungan, murid, tujuan, sen, tarikh, cara, ruj, status, resit, oleh, disah, cop: c && btoa(c) });
   }
+  if ((env.KOD_BENDAHARI || '').length < 12) throw new Ralat(503, 'KOD_BENDAHARI belum diisi atau kurang daripada 12 aksara.');
+  // Akaun bendahari. Akaun baru hanya boleh dibuat oleh orang yang ada kod pendaftaran (KOD_BENDAHARI).
+  if (/^b-(daftar|masuk|lupa|tukar)$/.test(apa) && req.method === 'POST') {
+    if (env.HAD_BORANG && !(await env.HAD_BORANG.limit({ key: 'bendahari' + ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
+    const b = await badan(), emel = satu(b.emel, 200).toLowerCase(), pass = String(b.pass || '');
+    if (!emelSah(emel)) throw new Ralat(400, 'Isi alamat email yang betul.');
+    const bid = await idBendahari(emel), passSah = () => { if (pass.length < 10 || pass.length > 100 || new Set(pass).size < 5) throw new Ralat(400, 'Password mesti sekurang-kurangnya 10 aksara dan tidak berulang-ulang.'); };
+    if (apa === 'b-daftar') {
+      const nama = satu(b.nama, 80); if (!nama) throw new Ralat(400, 'Isi nama penuh.'); passSah();
+      if (!await samaKod(String(b.kod || ''), env.KOD_BENDAHARI)) throw new Ralat(403, 'Kod pendaftaran salah.');
+      const a = { nama, emel, ...await buatPin(pass) };
+      if (!await gh.cipta(`bendahari/${bid}.json`, keB64(JSON.stringify(a)), 'Akaun bendahari')) throw new Ralat(409, 'Email ini sudah ada akaun. Log masuk, atau tekan Lupa password.');
+      return json({ token: await buatToken(env, bid, a), nama }, 201);
+    }
+    await hadPin(env, apa + bid);
+    if (apa === 'b-masuk') {
+      const s = await semakPin(gh, bid, pass.slice(0, 100), 'bendahari'); if (!s.ok) throw new Ralat(403, s.pesan);
+      return json({ token: await buatToken(env, bid, s.data), nama: s.data.nama });
+    }
+    if (!adaEmel(env)) throw new Ralat(503, 'Kod email belum diaktifkan. GMAIL_USER dan GMAIL_APP_PASSWORD perlu diisi di Cloudflare.');
+    if (apa === 'b-lupa') { ctx.waitUntil(mintaKod(gh, bid, (ke, kod) => emelKod(env, ke, kod, 'password'), 'bendahari').catch(e => console.error(e?.message))); return json({ ok: true }); }
+    passSah();
+    if (!/^\d{6}$/.test(String(b.kod || '')) || !await guna(gh, bid, String(b.kod), pass, 'bendahari')) throw new Ralat(403, 'Kod salah atau sudah tamat. Minta kod baru kalau perlu.');
+    return json({ ok: true });
+  }
   // Semua laluan di bawah untuk bendahari sahaja.
   if (env.HAD_BENDAHARI && !(await env.HAD_BENDAHARI.limit({ key: ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
-  if ((env.KOD_BENDAHARI || '').length < 12) throw new Ralat(503, 'KOD_BENDAHARI belum diisi atau kurang daripada 12 aksara.');
-  if (!await samaKod(decodeURIComponent((req.headers.get('authorization') || '').replace(/^Bearer /, '')), env.KOD_BENDAHARI)) throw new Ralat(401, 'Kod bendahari salah.');
+  const saya = await semakToken(gh, env, (req.headers.get('authorization') || '').replace(/^Bearer /, ''));
+  if (!saya) throw new Ralat(401, 'Log masuk sudah tamat. Log masuk semula.');
+  const senarai = async () => (await gh.semua('bendahari')).map(({ nama, emel }) => ({ nama, emel }));
   if (req.method === 'GET') {
+    if (apa === 'siapa') return json({ nama: saya.nama, emel: saya.emel, senarai: await senarai() });
     if (apa === 'rekod') return json({ rekod: await gh.semua() });
     if (apa === 'cop') return new Response(await gh.mentah('cop.png') || new Uint8Array(), { headers: { 'content-type': 'image/png', 'cache-control': 'private, no-store' } });
     if (apa === 'slip' && ID.test(id)) {
@@ -244,6 +271,12 @@ async function laluan(req, env, ctx) {
   if (req.method === 'POST') {
     const b = await badan();
     if (apa === 'rekod') return json(await tambah(gh, b, 'bendahari'), 201);
+    if (apa === 'b-buang') {
+      if (!await samaKod(String(b.kod || ''), env.KOD_BENDAHARI)) throw new Ralat(403, 'Kod pendaftaran salah.');
+      if (b.emel === saya.emel) throw new Ralat(400, 'Anda tak boleh buang akaun sendiri.');
+      const p = `bendahari/${await idBendahari(String(b.emel))}.json`, a = await gh.baca(p); if (!a) throw new Ralat(404, 'Akaun ini tidak dijumpai.');
+      await gh.padam(p, a.sha, 'Buang akaun bendahari'); return json({ senarai: (await senarai()).filter(x => x.emel !== b.emel) });
+    }
     const resetPin = async (akaun, wajib) => { // email lama dibuang, supaya bekas pemegang akaun tak boleh ambil semula
       const p = `akaun/${akaun}.json`, a = await gh.baca(p), pin = pinRawak(); if (!a && wajib) throw new Ralat(404, 'Nombor ini belum ada akaun.');
       const { nama, hubungan, murid, tahun } = a?.data || {}, baru = { nama, hubungan, murid, tahun, ...await buatPin(pin) };
@@ -265,7 +298,7 @@ async function laluan(req, env, ctx) {
       return json({ kod, kelas: Object.values(d).map(x => x.nama) });
     }
     if (!ID.test(id || '')) throw new Ralat(404, 'Tidak dijumpai.');
-    if (apa === 'sahkan') return json(await sahkan(gh, env, id, satu(b.oleh, 80), url.origin));
+    if (apa === 'sahkan') return json(await sahkan(gh, env, id, saya.nama, url.origin));
     const f = await gh.baca(`rekod/${id}.json`); if (!f) throw new Ralat(404, 'Rekod tidak dijumpai.');
     if (apa === 'reset-pin') { if (!f.data.akaun) throw new Ralat(404, 'Bayaran ini tiada akaun ibu bapa.'); return resetPin(f.data.akaun); }
     if (apa === 'hantar') {
@@ -274,7 +307,7 @@ async function laluan(req, env, ctx) {
     }
     if (apa === 'batal') {
       if (f.data.status !== 'sah') throw new Ralat(409, 'Hanya resit yang sah boleh dibatalkan.');
-      const baru = { ...f.data, status: 'batal', dibatal: hariIni() }; await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Batal ' + f.data.resit); return json(baru);
+      const baru = { ...f.data, status: 'batal', dibatal: hariIni(), dibatalOleh: saya.nama }; await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Batal ' + f.data.resit); return json(baru);
     }
     if (f.data.status !== 'tunggu') throw new Ralat(409, 'Rekod ini sudah disahkan, jadi tak boleh diubah.');
     if (apa === 'edit') { const baru = { ...f.data, ...semak(b) }; baru.murid = await ikutKelas(gh, baru.murid); await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Edit ' + id); return json(baru); }

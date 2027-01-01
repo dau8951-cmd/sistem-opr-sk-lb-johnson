@@ -43,6 +43,6 @@ export function emelResit(env, r, asal) {
     `Terima kasih ${r.nama} atas sumbangan dan bayaran anda.\n\nResit ${r.resit}\n${r.tujuan}, ${rm}\n\nLihat dan muat turun resit: ${u}\n\nPIBG SK LB Johnson`,
     bingkai(`<p>Terima kasih ${tapis(r.nama)} atas sumbangan dan bayaran anda.</p><p><b>Resit ${r.resit}</b><br>${tapis(r.tujuan)}, ${rm}</p><p><a href="${u}" style="display:inline-block;background:#1a50cc;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold">Lihat dan muat turun resit</a></p>`));
 }
-export const emelKod = (env, ke, kod) => cuba(env, ke, 'Kod tukar PIN Sumbangan PIBG',
-  `Kod untuk tukar PIN anda: ${kod}\n\nKod ini sah selama 15 minit. Jangan beri kepada sesiapa. Kalau anda tak minta kod ini, abaikan email ini.\n\nPIBG SK LB Johnson`,
-  bingkai(`<p>Kod untuk tukar PIN anda:</p><p style="font-size:30px;font-weight:bold;letter-spacing:6px">${kod}</p><p>Kod ini sah selama 15 minit. Jangan beri kepada sesiapa. Kalau anda tak minta kod ini, abaikan email ini.</p>`));
+export const emelKod = (env, ke, kod, apa = 'PIN') => cuba(env, ke, `Kod tukar ${apa} Sumbangan PIBG`,
+  `Kod untuk tukar ${apa} anda: ${kod}\n\nKod ini sah selama 15 minit. Jangan beri kepada sesiapa. Kalau anda tak minta kod ini, abaikan email ini.\n\nPIBG SK LB Johnson`,
+  bingkai(`<p>Kod untuk tukar ${apa} anda:</p><p style="font-size:30px;font-weight:bold;letter-spacing:6px">${kod}</p><p>Kod ini sah selama 15 minit. Jangan beri kepada sesiapa. Kalau anda tak minta kod ini, abaikan email ini.</p>`));

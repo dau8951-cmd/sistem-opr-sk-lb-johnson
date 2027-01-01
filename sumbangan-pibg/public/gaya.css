@@ -49,8 +49,7 @@ textarea{resize:vertical;min-height:84px}select option{background:#0e1526}::plac
 #mesej{white-space:pre-wrap;overflow-wrap:anywhere;padding:20px;margin-top:20px}
 footer{color:var(--soft);font-size:15px;margin-top:34px;max-width:78ch}
 /* bendahari */
-#b-masuk{max-width:460px;margin:clamp(20px,7vh,80px) auto}#b-masuk p{color:var(--soft);margin:8px 0 20px}#b-masuk button{width:100%;margin-top:18px}
-.msg{font-weight:700}#b-masuk .msg,.bad{color:var(--err)}
+.msg{font-weight:700}.bad{color:var(--err)}
 .jumlah{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.4vw,30px);margin-bottom:clamp(22px,2.8vw,34px)}
 .jumlah .f{font-size:clamp(25px,4.6vw,54px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.jumlah .kad:first-child .f{color:#8db6ff;text-shadow:0 0 30px #2f74ff80}.jumlah p{color:var(--soft);margin-top:6px}
 #b-utama .dua{grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);align-items:start}
@@ -74,6 +73,6 @@ canvas{width:100%;height:auto;display:block;border-radius:12px}#b-gSlip{max-heig
 .keluarga{color:var(--bl2);font-weight:700}
 nav a{white-space:nowrap}@media(max-width:480px){nav a{padding:12px 8px}}
 .masuk{max-width:460px;margin:clamp(20px,7vh,80px) auto}.masuk p{color:var(--soft);margin:8px 0 20px}.masuk form{display:grid;gap:18px}.masuk .err{color:var(--err);margin:0}#aPin{letter-spacing:.3em}
-.daftar{max-width:820px;margin:auto}.daftar .nota{margin-bottom:22px}#dPin,#kPin,#kKod{letter-spacing:.3em}#g-kod{letter-spacing:.08em;text-transform:uppercase}#g-kod::placeholder{letter-spacing:.08em}.tag.belum{color:var(--err)}
+.daftar{max-width:820px;margin:auto}.daftar .nota{margin-bottom:22px}#dPin,#kPin,#kKod,#b-kKod{letter-spacing:.3em}#g-kod{letter-spacing:.08em;text-transform:uppercase}#g-kod::placeholder{letter-spacing:.08em}.tag.belum{color:var(--err)}
 @media(max-width:600px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px}nav a{white-space:normal;padding:8px 4px;font-size:14px;line-height:1.2;display:grid;place-items:center}}
 @media(max-width:480px){.daftar .medan{grid-template-columns:minmax(0,1fr)}}

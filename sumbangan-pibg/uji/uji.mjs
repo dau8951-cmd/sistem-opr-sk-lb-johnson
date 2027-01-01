@@ -7,13 +7,25 @@ await new Promise(r => pelayan.listen(9911, '127.0.0.1', r)); await new Promise(
 const tunggu = async f => { for (let i = 0; i < 50 && !f(); i++) await new Promise(r => setTimeout(r, 100)); };
 const w = spawn('npx', ['wrangler', 'dev', '--port', '8799', '--persist-to', '/tmp/uji-pibg-' + Date.now(), '--var', 'WA_TOKEN:x', 'WA_PHONE_ID:1', 'WA_API:http://127.0.0.1:9911', 'GITHUB_TOKEN:token-ujian', 'GMAIL_USER:pibg@example.com', 'GMAIL_APP_PASSWORD:abcd efgh', 'SMTP_ALAMAT:127.0.0.1:9912', 'KOD_BENDAHARI:kod-ujian-1234', 'GITHUB_API:http://127.0.0.1:9911'], { detached: true, stdio: 'ignore', env: { ...process.env, HTTP_PROXY: '', HTTPS_PROXY: '', http_proxy: '', https_proxy: '' } });
 const U = 'http://127.0.0.1:8799';
-const minta = async (p, isi, kod = 'kod-ujian-1234') => { const r = await fetch(U + '/api/' + p, { method: isi ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + kod, ...(isi && { 'content-type': 'application/json' }) }, body: isi && JSON.stringify(isi) }); return { s: r.status, j: await r.json().catch(() => null) }; };
+let TOK = ''; const minta = async (p, isi, kod = TOK) => { const r = await fetch(U + '/api/' + p, { method: isi ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + kod, ...(isi && { 'content-type': 'application/json' }) }, body: isi && JSON.stringify(isi) }); return { s: r.status, j: await r.json().catch(() => null) }; };
 const THN = new Date(Date.now() + 8 * 36e5).getUTCFullYear();
 let ok = 0; const semak = (n, f) => { f(); ok++; console.log('lulus:', n); };
 try {
   for (let i = 0; ; i++) { try { await fetch(U); break; } catch { if (i > 60) throw Error('wrangler tak hidup'); await new Promise(r => setTimeout(r, 400)); } }
   const b = { nama: 'Contoh A', hubungan: 'Abang atau kakak', murid: 'Murid A, 3 Bestari', tujuan: 'Sumbangan PIBG', sen: 5000, tarikh: '2027-01-02', cara: 'DuitNow QR', ruj: 'T1', telefon: '012-555 0100', emel: 'a@example.com', pin: '264813', slip: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]).toString('base64') };
-  let r = await minta('bayar', b, ''); assert.equal(r.j.wa, true); const A = r.j.id, KA = A + '.' + r.j.kunci;
+  let r = await minta('rekod', null, 'kod-ujian-1234'); semak('kod pendaftaran bukan kod masuk', () => assert.equal(r.s, 401));
+  const bd = { nama: 'Bendahari Satu', emel: 'satu@example.com', pass: 'rahsia panjang 1', kod: 'kod-ujian-1234' };
+  r = await minta('b-daftar', { ...bd, kod: 'salah' }); semak('daftar bendahari perlu kod pendaftaran', () => assert.equal(r.s, 403));
+  r = await minta('b-daftar', { ...bd, pass: 'pendek' }); semak('password pendek ditolak', () => assert.equal(r.s, 400));
+  r = await minta('b-daftar', bd); TOK = r.j.token; semak('daftar bendahari', () => { assert.equal(r.s, 201); assert.ok(![...fail.values()].some(v => v.toString().includes(bd.pass))); });
+  r = await minta('b-daftar', { ...bd, pass: 'rahsia panjang 9' }); semak('email bendahari tak boleh diambil alih', () => assert.equal(r.s, 409));
+  r = await minta('b-daftar', { ...bd, nama: 'Bendahari Dua', emel: 'dua@example.com' }); const DUA = r.j.token;
+  r = await minta('b-masuk', { emel: bd.emel, pass: 'salah' }); semak('password salah ditolak', () => assert.equal(r.s, 403));
+  r = await minta('b-masuk', { emel: 'SATU@example.com', pass: bd.pass }); semak('bendahari log masuk', () => assert.equal(r.j.nama, 'Bendahari Satu'));
+  r = await minta('rekod', null, TOK.slice(0, -1) + (TOK.endsWith('0') ? '1' : '0')); semak('token yang diubah ditolak', () => assert.equal(r.s, 401));
+  r = await minta('rekod', null, TOK.replace(/\.\d{13}\./, '.9999999999999.')); semak('tarikh luput token tak boleh diubah', () => assert.equal(r.s, 401));
+  r = await minta('siapa'); semak('senarai bendahari tanpa password', () => { assert.equal(r.j.senarai.length, 2); assert.ok(!/garam|"pin"/.test(JSON.stringify(r.j))); });
+  r = await minta('bayar', b, ''); assert.equal(r.j.wa, true); const A = r.j.id, KA = A + '.' + r.j.kunci;
   semak('borang disimpan bersama slip', () => { assert.equal(r.s, 201); assert.ok(fail.has(`rekod/${A}.json`) && fail.has(`slip/${A}.jpg`)); });
   r = await minta('resit/' + KA, null, ''); semak('ibu bapa nampak status tanpa cop', () => { assert.equal(r.j.status, 'tunggu'); assert.ok(!r.j.cop); });
   r = await minta('resit/' + A + '.' + '0'.repeat(32), null, ''); semak('kunci resit salah ditolak', () => assert.equal(r.s, 404));
@@ -27,7 +39,10 @@ try {
   for (const p of ['rekod', 'cop', 'slip/' + A]) { r = await minta(p, null, 'salah'); semak(p.split('/')[0] + ' terkunci tanpa kod', () => assert.equal(r.s, 401)); }
   r = await minta('sahkan/' + A, { oleh: 'X' }, ''); semak('pengesahan terkunci tanpa kod', () => assert.equal(r.s, 401));
   r = await minta('rekod'); semak('bendahari nampak rekod', () => assert.equal(r.j.rekod.length, 3));
-  const [x, y] = await Promise.all([minta('sahkan/' + A, { oleh: 'Bendahari' }), minta('sahkan/' + B, { oleh: 'Bendahari' })]);
+  const [x, y] = await Promise.all([minta('sahkan/' + A, { oleh: 'Bendahari' }), minta('sahkan/' + B, { oleh: 'Bendahari' }, DUA)]);
+  semak('nama pengesah ikut akaun, bukan isian', () => assert.deepEqual([x.j.oleh, y.j.oleh], ['Bendahari Satu', 'Bendahari Dua']));
+  r = await minta('b-buang', { emel: 'dua@example.com', kod: 'x' }); semak('buang bendahari perlu kod', () => assert.equal(r.s, 403));
+  r = await minta('b-buang', { emel: 'dua@example.com', kod: 'kod-ujian-1234' }); const ex = await minta('rekod', null, DUA); semak('bendahari yang dibuang terus hilang akses', () => assert.deepEqual([r.j.senarai.length, ex.s], [1, 401]));
   semak('dua pengesahan serentak dapat nombor berlainan, bermula semula ikut tahun', () => { assert.deepEqual([x.s, y.s], [200, 200]); assert.deepEqual([x.j.resit, y.j.resit].sort(), [`PIBG${THN}-0001`, `PIBG${THN}-0002`]); });
   semak('resit dihantar automatik ke WhatsApp', () => { assert.equal(x.j.hantar, 'dihantar'); assert.equal(mesej.length, 2); const m = mesej.find(m => m.template.components[1].parameters[0].text === KA); assert.equal(m.to, '60125550100'); assert.equal(m.template.components[0].parameters[1].text, x.j.resit); });
   r = await minta('resit/' + KA, null, ''); semak('ibu bapa dapat resit bercop, tanpa telefon dan kunci', () => { assert.equal(r.j.resit, x.j.resit); assert.ok(r.j.cop); assert.equal(r.j.hubungan, 'Abang atau kakak'); assert.ok(!('telefon' in r.j) && !('kunci' in r.j)); });
@@ -83,6 +98,8 @@ try {
   await minta('rekod', { ...b, murid: d.murid, slip: undefined, tarikh: THN + '-01-01', ruj: 'G1' }); semak('nama kelas diseragamkan', () => assert.ok([...fail].some(([p, v]) => p.startsWith('rekod/') && v.toString().includes('Murid E, 1 Cerdas')))); r = await minta('guru', { kod: g1 }, ''); semak('status murid berubah selepas bayar, tanpa telefon atau jumlah', () => { assert.equal(r.j.murid[0].status, 'tunggu'); assert.ok(!/telefon|"sen"|0125550100/.test(JSON.stringify(r.j))); });
   r = await minta('guru-kod', { kelas: '1 CERDAS' }); await minta('guru-buang', { kelas: '3 Bestari' }); const [q1, q3] = [await minta('guru', { kod: g1 }, ''), await minta('guru', { kod: g3 }, '')]; semak('kod lama dan kelas yang dibuang tak berfungsi', () => assert.deepEqual([q1.s, q3.s], [403, 403]));
   r = await minta('reset-telefon', { telefon: d.telefon }); const pd = r.j.pin; r = await minta('masuk', { telefon: d.telefon, pin: pd }, ''); semak('bendahari reset PIN ikut nombor', () => { assert.equal(r.j.murid, d.murid); assert.equal(r.j.emel, ''); });
-  let had = 0; for (let i = 0; i < 14; i++) had += (await minta('bayar', { laman: 'bot' }, '')).s === 429; semak('had cubaan borang', () => assert.ok(had > 0));
+  peti.length = 0; await minta('b-lupa', { emel: bd.emel }, ''); await tunggu(() => peti.length); const kb = peti[0].teks.match(/anda: (\d{6})/)[1];
+  r = await minta('b-tukar', { emel: bd.emel, kod: kb, pass: 'rahsia baru 22' }, ''); const lama = await minta('rekod'); semak('tukar password membatalkan log masuk lama', () => assert.deepEqual([r.s, lama.s], [200, 401]));
+  let had = 0; for (let i = 0; i < 40; i++) had += (await minta('bayar', { laman: 'bot' }, '')).s === 429; semak('had cubaan borang', () => assert.ok(had > 0));
   console.log(ok, 'ujian lulus');
 } finally { process.kill(-w.pid); pelayan.close(); smtp.close(); }

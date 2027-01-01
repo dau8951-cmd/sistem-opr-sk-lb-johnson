@@ -10,9 +10,9 @@
   },
   // Had cubaan bagi setiap alamat IP, dalam tempoh 60 saat
   "ratelimits": [
-    { "name": "HAD_BORANG", "namespace_id": "2701", "simple": { "limit": 10, "period": 60 } },
+    { "name": "HAD_BORANG", "namespace_id": "2701", "simple": { "limit": 30, "period": 60 } },
     { "name": "HAD_BENDAHARI", "namespace_id": "2702", "simple": { "limit": 90, "period": 60 } },
-    { "name": "HAD_PIN", "namespace_id": "2703", "simple": { "limit": 8, "period": 60 } }
+    { "name": "HAD_PIN", "namespace_id": "2703", "simple": { "limit": 15, "period": 60 } }
   ]
   // Dua secret diisi di Cloudflare, jangan tulis di sini: GITHUB_TOKEN dan KOD_BENDAHARI
 }
