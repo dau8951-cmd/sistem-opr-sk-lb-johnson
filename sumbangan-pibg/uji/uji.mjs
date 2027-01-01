@@ -100,6 +100,15 @@ try {
   r = await minta('reset-telefon', { telefon: d.telefon }); const pd = r.j.pin; r = await minta('masuk', { telefon: d.telefon, pin: pd }, ''); semak('bendahari reset PIN ikut nombor', () => { assert.equal(r.j.murid, d.murid); assert.equal(r.j.emel, ''); });
   peti.length = 0; await minta('b-lupa', { emel: bd.emel }, ''); await tunggu(() => peti.length); const kb = peti[0].teks.match(/anda: (\d{6})/)[1];
   r = await minta('b-tukar', { emel: bd.emel, kod: kb, pass: 'rahsia baru 22' }, ''); const lama = await minta('rekod'); semak('tukar password membatalkan log masuk lama', () => assert.deepEqual([r.s, lama.s], [200, 401]));
+  // Catatan keluarga
+  const kel = { ...b, telefon: '016-555 0500', pin: '364812', murid: 'Ali, 5 Amanah; Abu, 1 cerdas; Siti, 4 Cerdas', ruj: 'K1', slip: undefined, tarikh: THN + '-01-02' };
+  await minta('b-masuk', { emel: bd.emel, pass: 'rahsia baru 22' }).then(x => TOK = x.j.token);
+  r = await minta('bayar', kel, ''); semak('keluarga ramai anak mesti pilih siapa membayar', () => assert.equal(r.s, 400));
+  r = await minta('bayar', { ...kel, anakBayar: 'Orang Lain, 5 Amanah' }, ''); semak('pembayar mesti anak dalam keluarga itu', () => assert.equal(r.s, 400));
+  r = await minta('bayar', { ...kel, anakBayar: 'Siti, 4 Cerdas' }, ''); const KL = r.j.id; r = await minta('resit/' + KL + '.' + r.j.kunci, null, ''); semak('anak yang membayar direkod', () => assert.equal(r.j.anakBayar, 'Siti, 4 Cerdas'));
+  const nota = async k => { const g = (await minta('guru-kod', { kelas: k })).j.kod; return (await minta('guru', { kod: g }, '')).j.murid.find(m => /Ali|Abu|Siti/.test(m.nama)).bayaran[0].nota; };
+  const N = [await nota('1 Cerdas'), await nota('4 Cerdas'), await nota('5 Amanah')]; semak('catatan guru ikut abang atau adik', () => assert.deepEqual(N, ['Dibayar oleh abang atau kakak: Siti, 4 Cerdas', 'Membayar untuk 3 beradik', 'Dibayar oleh adik: Siti, 4 Cerdas']));
+  r = await minta('edit/' + KL, { ...kel, murid: 'Ali, 5 Amanah', anakBayar: 'Siti, 4 Cerdas' }); semak('catatan dibuang bila tinggal seorang anak', () => assert.equal(r.j.anakBayar, ''));
   let had = 0; for (let i = 0; i < 40; i++) had += (await minta('bayar', { laman: 'bot' }, '')).s === 429; semak('had cubaan borang', () => assert.ok(had > 0));
   console.log(ok, 'ujian lulus');
 } finally { process.kill(-w.pid); pelayan.close(); smtp.close(); }

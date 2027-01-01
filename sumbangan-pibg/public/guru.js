@@ -6,7 +6,7 @@ async function buka(k){let q,j;try{q=await fetch('/api/guru',{method:'POST',head
  if(!q?.ok)throw j?.ralat||'Tak dapat dibuka. Semak sambungan internet.';kod=k;simpan(k);
  const M=j.murid,L={sah:'Sudah bayar',tunggu:'Sedang disemak',belum:'Belum bayar'},bil=s=>M.filter(m=>m.status===s).length;
  $('nama').textContent='Kelas '+j.kelas;$('nota').textContent='Tahun '+j.tahun+'. '+bil('sah')+' sudah bayar, '+bil('tunggu')+' sedang disemak, '+bil('belum')+' belum bayar.';
- $('senarai').replaceChildren(...M.map(m=>{const li=el('li'),a=el('div');a.append(el('b','',m.nama),...m.bayaran.map(b=>el('p','s',b.tujuan+', '+Resit.tk(b.tarikh)+(b.status==='tunggu'?', sedang disemak':''))));li.append(a,el('div','tag '+m.status,L[m.status]));return li}));
+ $('senarai').replaceChildren(...M.map(m=>{const li=el('li'),a=el('div');a.append(el('b','',m.nama),...m.bayaran.flatMap(b=>[el('p','s',b.tujuan+', '+Resit.tk(b.tarikh)+(b.status==='tunggu'?', sedang disemak':'')),...(b.nota?[el('p','keluarga',b.nota)]:[])]));li.append(a,el('div','tag '+m.status,L[m.status]));return li}));
  $('kosong').hidden=!!M.length;$('masuk').hidden=true;$('utama').hidden=false}
 const keluar=()=>{kod='';simpan('');$('senarai').replaceChildren();$('masuk').hidden=false;$('utama').hidden=true};
 $('borang').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');$('ralat').textContent='';if(!$('kod').value.trim()){$('ralat').textContent='Isi kod kelas dahulu.';return}b.disabled=true;try{await buka($('kod').value);$('kod').value=''}catch(x){$('ralat').textContent=String(x)}b.disabled=false};

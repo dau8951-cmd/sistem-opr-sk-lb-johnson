@@ -98,9 +98,16 @@ async function ikutKelas(gh, murid) {
     return x.slice(0, i).trim() + ', ' + k.nama;
   }).join('; ');
 }
+// Anak yang membayar, untuk keluarga lebih seorang anak. Mesti salah seorang daripada senarai murid.
+function pilihAnak(murid, v, wajib) {
+  const K = murid.split(';').map(x => x.trim()).filter(Boolean); if (K.length < 2) return '';
+  const rata = x => { const i = x.lastIndexOf(','); return x.slice(0, i).replace(/\s+/g, ' ').trim().toLowerCase() + '|' + kunciKelas(x.slice(i + 1)); }, a = K.find(x => rata(x) === rata(satu(v, 130)));
+  if (!a && wajib) throw new Ralat(400, 'Pilih anak yang membayar.');
+  return a || '';
+}
 async function tambah(gh, b, sumber, akaun) {
   const r = semak(b), jenis = semakSlip(b.slip);
-  r.murid = await ikutKelas(gh, r.murid);
+  r.murid = await ikutKelas(gh, r.murid); r.anakBayar = pilihAnak(r.murid, b.anakBayar, sumber === 'borang');
   const id = hariIni().replace(/-/g, '') + '-' + rawak(5);
   if (jenis) await gh.cipta(`slip/${id}.${jenis}`, b.slip, 'Slip ' + id);
   const rekod = { id, kunci: rawak(16), ...r, ...(akaun && { akaun }), slip: jenis, sumber, status: 'tunggu', dicipta: Date.now() };
@@ -150,7 +157,7 @@ async function laluan(req, env, ctx) {
     let akaun; const pin = String(b.pin || ''); if (!pin) throw new Ralat(400, 'Daftar akaun atau log masuk dahulu.');
     {
       if (!pinSah(pin)) throw new Ralat(400, 'PIN mesti 6 digit dan bukan nombor mudah seperti 123456 atau 000000.');
-      semak(b); semakSlip(b.slip); b.murid = await ikutKelas(gh, satu(b.murid, 1300)); // pastikan borang betul sebelum akaun dicipta
+      semak(b); semakSlip(b.slip); b.murid = await ikutKelas(gh, satu(b.murid, 1300)); pilihAnak(b.murid, b.anakBayar, true); // pastikan borang betul sebelum akaun dicipta
       akaun = await idAkaun(b.telefon); await hadPin(env, akaun);
       const { emel, nama, hubungan, murid } = semak(b), p = `akaun/${akaun}.json`, tahun = hariIni().slice(0, 4), profil = { nama, hubungan, murid, tahun };
       const s = await semakPin(gh, akaun, pin);
@@ -224,9 +231,9 @@ async function laluan(req, env, ctx) {
     if (env.HAD_BENDAHARI && !(await env.HAD_BENDAHARI.limit({ key: 'resit' + ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
     const [rid, k] = String(id).split('.'), f = ID.test(rid) && /^[a-f0-9]{32}$/.test(k || '') && await gh.baca(`rekod/${rid}.json`);
     if (!f || !f.data.kunci || !await samaKod(k, f.data.kunci)) throw new Ralat(404, 'Pautan resit ini tidak dijumpai.');
-    const { nama, hubungan, murid, tujuan, sen, tarikh, cara, ruj, status, resit, oleh, disah } = f.data, cop = status === 'sah' && await gh.mentah('cop.png');
+    const { nama, hubungan, murid, anakBayar, tujuan, sen, tarikh, cara, ruj, status, resit, oleh, disah } = f.data, cop = status === 'sah' && await gh.mentah('cop.png');
     let c = ''; if (cop) for (const x of new Uint8Array(cop)) c += String.fromCharCode(x);
-    return json({ nama, hubungan, murid, tujuan, sen, tarikh, cara, ruj, status, resit, oleh, disah, cop: c && btoa(c) });
+    return json({ nama, hubungan, murid, anakBayar, tujuan, sen, tarikh, cara, ruj, status, resit, oleh, disah, cop: c && btoa(c) });
   }
   if ((env.KOD_BENDAHARI || '').length < 12) throw new Ralat(503, 'KOD_BENDAHARI belum diisi atau kurang daripada 12 aksara.');
   // Akaun bendahari. Akaun baru hanya boleh dibuat oleh orang yang ada kod pendaftaran (KOD_BENDAHARI).
@@ -310,7 +317,7 @@ async function laluan(req, env, ctx) {
       const baru = { ...f.data, status: 'batal', dibatal: hariIni(), dibatalOleh: saya.nama }; await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Batal ' + f.data.resit); return json(baru);
     }
     if (f.data.status !== 'tunggu') throw new Ralat(409, 'Rekod ini sudah disahkan, jadi tak boleh diubah.');
-    if (apa === 'edit') { const baru = { ...f.data, ...semak(b) }; baru.murid = await ikutKelas(gh, baru.murid); await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Edit ' + id); return json(baru); }
+    if (apa === 'edit') { const baru = { ...f.data, ...semak(b) }; baru.murid = await ikutKelas(gh, baru.murid); baru.anakBayar = pilihAnak(baru.murid, b.anakBayar); await gh.kemas(`rekod/${id}.json`, baru, f.sha, 'Edit ' + id); return json(baru); }
     if (apa === 'padam') { await gh.padam(`rekod/${id}.json`, f.sha, 'Padam ' + id); return json({ id }); }
   }
   throw new Ralat(404, 'Tidak dijumpai.');
