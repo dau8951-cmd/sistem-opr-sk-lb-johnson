@@ -15,7 +15,7 @@ Satu halaman dengan tiga tab: *Daftar Akaun*, *Bendahari* dan *Guru Kelas*. Ibu 
 ## Pasang
 
 1. **Token GitHub.** Buka https://github.com/settings/personal-access-tokens/new semasa log masuk sebagai `sekolah-5446-cm1-netizen`, pemilik repo data. Pilih *Only select repositories* dan pilih `data-pibg-sklbj` sahaja. Di bawah *Repository permissions*, tetapkan *Contents* kepada *Read and write*. Salin token.
-2. **Cloudflare.** Di Workers & Pages pilih *Create application*, *GitHub*, kemudian repo ini. Nama Worker mesti `sumbangan-pibg-sklbj` dan *root directory* `sumbangan-pibg`. Pilih branch yang ada folder ini, kemudian *Save and Deploy*.
+2. **Cloudflare.** Worker `sumbangan-pibg-sklbj` dibina daripada fork `sekolah-5446-cm1-netizen/sistem-opr-sk-lb-johnson`, branch `sumbangan-pibg`, *root directory* `/sumbangan-pibg`. Untuk kemas kini, buka branch itu dalam fork dan tekan *Sync fork*. Cloudflare deploy sendiri selepas itu. Untuk pasang di akaun lain, pilih *Create application*, *GitHub*, kemudian guna nama, branch dan *root directory* yang sama.
 3. **Secret.** Dalam *Settings*, *Variables and Secrets* Worker itu, tambah *Secret* `GITHUB_TOKEN` dengan token dari langkah 1. Kalau Gmail sudah sedia, tambah juga `GMAIL_USER` dan `GMAIL_APP_PASSWORD` (lihat bawah).
 4. **Daftar bendahari pertama serta-merta.** Buka alamat `workers.dev` yang diberi, pergi ke tab *Bendahari* dan daftar. Orang pertama yang mendaftar jadi bendahari, jadi buat ini sebelum sebarkan alamat itu.
 5. Daftar satu akaun ibu bapa contoh, hantar satu slip contoh, sahkan di tab Bendahari, kemudian batalkan.
