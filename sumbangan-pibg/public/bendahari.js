@@ -21,8 +21,8 @@ async function kerja(f){if(sibuk)return;sibuk=true;$('lMsg').textContent='';$('l
 
 // ---------- Log masuk ----------
 const simpanKod=k=>{try{k?sessionStorage.setItem('pibg-kod',k):sessionStorage.removeItem('pibg-kod')}catch{}};
-function keluar(){kod='';rows=[];cop=null;simpanKod('');$('utama').hidden=true;$('masuk').hidden=false;lukis()}
-async function masuk(k){kod=k;await segar();cop=await(await api('cop')).blob();simpanKod(k);$('kod').value='';$('masuk').hidden=true;$('utama').hidden=false}
+function keluar(){kod='';rows=[];cop=null;simpanKod('');$('gMsg').textContent=$('pMsg').textContent=$('lMsg').textContent='';$('utama').hidden=true;$('masuk').hidden=false;lukis()}
+async function masuk(k){kod=k;await segar();cop=await(await api('cop')).blob();simpanKod(k);$('kod').value='';guru((await obj('kelas')).kelas);$('masuk').hidden=true;$('utama').hidden=false}
 $('fMasuk').onsubmit=async e=>{e.preventDefault();const b=$('fMasuk').querySelector('button');$('mMsg').textContent='';b.disabled=true;
  try{await masuk($('kod').value)}catch(x){kod='';$('mMsg').textContent=x?.pesan||'Tak dapat log masuk.'}b.disabled=false};
 $('keluar').onclick=keluar;$('segar').onclick=()=>kerja(segar);
@@ -92,6 +92,14 @@ $('borang').onsubmit=async e=>{e.preventDefault();if(sibuk)return;
  sibuk=true;$('simpan').disabled=true;
  try{ganti(await obj(edit?'edit/'+edit:'rekod',r));kosongkan();fMsg('Disimpan. Sahkan selepas jumlah ini muncul dalam penyata bank.')}
  catch(z){fMsg(z?.pesan||'Tak dapat simpan. Cuba lagi.',1)}finally{sibuk=false;$('simpan').disabled=false}};
+
+// ---------- Kod guru dan PIN ibu bapa ----------
+const pesan=(i,t,b)=>{$(i).textContent=t;$(i).className='msg '+(b?'bad':'keluarga')};
+const buatKod=k=>kerjaDi('gMsg',async()=>{const j=await obj('guru-kod',{kelas:k});guru(j.kelas);pesan('gMsg','Kod kelas '+k+': '+j.kod+'. Salin sekarang dan beri kepada guru kelas itu. Kod lama tak lagi berfungsi dan kod ini tak akan dipaparkan semula.')});
+async function kerjaDi(i,f){if(sibuk)return;sibuk=true;pesan(i,'');try{await f()}catch(e){pesan(i,e?.pesan||'Ada masalah. Cuba lagi.',1)}finally{sibuk=false}}
+function guru(K){$('gSenarai').replaceChildren(...K.sort((a,b)=>a.localeCompare(b)).map(k=>{const li=el('li'),c=el('div','acts');c.append(btn('Kod baru',()=>buatKod(k),1,'Tekan lagi, kod lama terbatal'),btn('Buang',()=>kerjaDi('gMsg',async()=>guru((await obj('guru-buang',{kelas:k})).kelas)),1,'Tekan lagi untuk buang'));li.append(el('b','',k),c);return li}))}
+$('fGuru').onsubmit=e=>{e.preventDefault();const k=satu($('gKelas').value);if(!k)return pesan('gMsg','Isi nama kelas dahulu.',1);$('gKelas').value='';buatKod(k)};
+$('fPin').onsubmit=e=>{e.preventDefault();const t=satu($('pTel').value);if(!t)return pesan('pMsg','Isi nombor telefon dahulu.',1);kerjaDi('pMsg',async()=>{const{pin}=await obj('reset-telefon',{telefon:t});$('pTel').value='';pesan('pMsg','PIN baru untuk '+t+': '+pin+'. Beritahu melalui nombor itu sahaja. PIN ini tak akan dipaparkan lagi.')})};
 
 // ---------- Resit ----------
 async function resit(r){kini=r;$('waResit').hidden=r.status!=='sah';await lukisResit($('resit'),r,cop);if(!$('dlg').open)$('dlg').showModal()}

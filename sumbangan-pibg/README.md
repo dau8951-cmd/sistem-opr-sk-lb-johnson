@@ -1,6 +1,6 @@
 # Sumbangan PIBG SK LB Johnson
 
-Satu halaman untuk dua kegunaan: ibu bapa bayar dan hantar slip, bendahari semak bayaran dan keluarkan resit. Tiada Google Apps Script. Semua rekod disimpan sebagai fail dalam repo GitHub **private** `data-pibg-sklbj`.
+Satu halaman dengan empat tab: *Daftar Akaun*, *Bayar*, *Bendahari* dan *Guru Kelas*. Tiada Google Apps Script. Semua rekod disimpan sebagai fail dalam repo GitHub **private** `data-pibg-sklbj`.
 
 > Repo kod ini public. Jangan letak rekod murid, slip, cop PIBG, token atau kod bendahari di sini.
 
@@ -9,7 +9,7 @@ Satu halaman untuk dua kegunaan: ibu bapa bayar dan hantar slip, bendahari semak
 | Bahagian | Tempat |
 |---|---|
 | Halaman (`public/`) dan API (`src/index.js`) | Repo ini, dijalankan oleh Cloudflare Workers |
-| Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, akaun `akaun/`, `cop.png` | Repo private `dau8951-cmd/data-pibg-sklbj` |
+| Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, akaun `akaun/`, kod guru `guru.json`, `cop.png` | Repo private `dau8951-cmd/data-pibg-sklbj` |
 | Token GitHub, kod bendahari dan App Password Gmail | Secret di Cloudflare sahaja |
 
 ## Pasang
@@ -56,7 +56,13 @@ Kalau penghantaran gagal, resit tetap sah dan butang *Hantar semula* muncul pada
 
 ## Log masuk ibu bapa
 
-Ibu bapa boleh tetapkan PIN 6 digit semasa hantar slip, kemudian log masuk di tab *Akaun saya* dengan nombor telefon dan PIN itu. Hanya bayaran yang dihantar dengan PIN tersebut dipaparkan. Lima cubaan salah mengunci akaun 15 minit, dan tempoh itu berganda bagi setiap cubaan salah seterusnya. Kalau terlupa, ibu bapa tekan *Lupa PIN* dan terima kod melalui email akaun itu. Kod sah 15 minit, satu setiap 2 minit dan paling banyak lima sehari. Yang tiada email boleh minta bendahari tekan *Reset PIN* pada rekodnya. Reset oleh bendahari membuang email lama daripada akaun, dan email diisi semula pada bayaran seterusnya. Nombor telefon tidak disahkan dengan OTP, jadi pastikan orang yang minta reset memang pemilik nombor.
+Ibu bapa daftar sekali di tab *Daftar Akaun* dengan nama, semua anak, nombor telefon dan PIN 6 digit, kemudian log masuk dengan nombor telefon dan PIN itu. Mereka masih boleh bayar tanpa akaun. Hanya bayaran yang dihantar dengan PIN tersebut dipaparkan. Lima cubaan salah mengunci akaun 15 minit, dan tempoh itu berganda bagi setiap cubaan salah seterusnya. Kalau terlupa, ibu bapa tekan *Lupa PIN* dan terima kod melalui email akaun itu. Kod sah 15 minit, satu setiap 2 minit dan paling banyak lima sehari. Yang tiada email boleh minta bendahari tekan *Reset PIN* pada rekodnya, atau guna kad *Reset PIN ibu bapa*. Reset oleh bendahari membuang email lama daripada akaun, dan email diisi semula pada bayaran seterusnya. Nombor telefon tidak disahkan dengan OTP, jadi pastikan orang yang minta reset memang pemilik nombor.
+
+## Guru kelas
+
+Di tab *Bendahari*, buat satu kod bagi setiap kelas dan beri kepada guru kelas itu. Guru nampak nama murid kelasnya, status (sudah bayar, sedang disemak, belum bayar), tujuan dan tarikh sahaja. Nombor telefon, jumlah, slip dan resit tidak dipaparkan.
+
+Senarai dibina daripada akaun yang didaftar atau dikemas kini pada tahun semasa dan bayaran tahun semasa, jadi murid yang ibu bapanya belum daftar atau bayar tidak muncul. Ejaan huruf besar, kecil dan jarak pada nama kelas tidak penting, tetapi nama kelas mesti sama. Buat kod baru setiap awal tahun supaya kod lama terbatal.
 
 ## Ubah tetapan
 

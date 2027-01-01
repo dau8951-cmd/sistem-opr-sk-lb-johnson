@@ -64,6 +64,19 @@ try {
   r = await minta('tukar-pin', { telefon: '0145550300', kod, pin: '830275' }, ''); semak('kod tak boleh diguna dua kali', () => assert.equal(r.s, 403));
   r = await minta('masuk', { telefon: '0145550300', pin: '830274' }, ''); semak('log masuk dengan PIN baru', () => { assert.equal(r.j.rekod[0].id, E); assert.equal(r.j.emel, 'ibu@example.com'); });
   await minta('reset-pin/' + E, {}); await minta('lupa', { telefon: '0145550300' }, ''); await new Promise(r => setTimeout(r, 800)); semak('reset bendahari membuang email akaun', () => assert.equal(peti.length, 2));
+  // Daftar akaun dan guru kelas
+  const d = { nama: 'Contoh D', hubungan: 'Ibu', murid: 'Murid D, 4 Cerdas; Murid E, tahun 1 cerdas', telefon: '016-555 0400', emel: 'd@example.com', pin: '571936' };
+  r = await minta('daftar', { ...d, murid: '' }, ''); semak('daftar tanpa anak ditolak', () => assert.equal(r.s, 400));
+  r = await minta('daftar', d, ''); semak('daftar akaun', () => assert.equal(r.s, 201));
+  r = await minta('daftar', { ...d, pin: '571937', nama: 'Orang lain' }, ''); semak('nombor yang sudah didaftar tak boleh diambil', () => assert.equal(r.s, 403));
+  r = await minta('daftar', { ...d, nama: 'Contoh D Baru' }, ''); r = await minta('masuk', { telefon: d.telefon, pin: d.pin }, ''); semak('kemas kini maklumat akaun', () => { assert.equal(r.j.nama, 'Contoh D Baru'); assert.equal(r.j.murid, d.murid); assert.ok(!('garam' in r.j)); });
+  r = await minta('guru-kod', { kelas: '1 Cerdas' }, ''); semak('kod guru hanya dibuat oleh bendahari', () => assert.equal(r.s, 401));
+  r = await minta('guru-kod', { kelas: '1 Cerdas' }); const g1 = r.j.kod; r = await minta('guru-kod', { kelas: '3 Bestari' }); const g3 = r.j.kod; semak('kod guru tidak disimpan secara terbuka', () => { assert.match(g1, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/); assert.ok(!fail.get('guru.json').toString().includes(g1)); });
+  r = await minta('guru', { kod: 'AAAA-AAAA-AAAA' }, ''); semak('kod guru salah ditolak', () => assert.equal(r.s, 403));
+  r = await minta('guru', { kod: g1.toLowerCase().replace(/-/g, ' ') }, ''); semak('guru nampak murid kelasnya sahaja, belum bayar', () => assert.deepEqual(r.j.murid, [{ nama: 'Murid E', status: 'belum', bayaran: [] }]));
+  await minta('rekod', { ...b, murid: d.murid, slip: undefined, tarikh: THN + '-01-01', ruj: 'G1' }); r = await minta('guru', { kod: g1 }, ''); semak('status murid berubah selepas bayar, tanpa telefon atau jumlah', () => { assert.equal(r.j.murid[0].status, 'tunggu'); assert.ok(!/telefon|"sen"|0125550100/.test(JSON.stringify(r.j))); });
+  r = await minta('guru-kod', { kelas: '1 CERDAS' }); await minta('guru-buang', { kelas: '3 Bestari' }); const [q1, q3] = [await minta('guru', { kod: g1 }, ''), await minta('guru', { kod: g3 }, '')]; semak('kod lama dan kelas yang dibuang tak berfungsi', () => assert.deepEqual([q1.s, q3.s], [403, 403]));
+  r = await minta('reset-telefon', { telefon: d.telefon }); const pd = r.j.pin; r = await minta('masuk', { telefon: d.telefon, pin: pd }, ''); semak('bendahari reset PIN ikut nombor', () => { assert.equal(r.j.murid, d.murid); assert.equal(r.j.emel, ''); });
   let had = 0; for (let i = 0; i < 14; i++) had += (await minta('bayar', { laman: 'bot' }, '')).s === 429; semak('had cubaan borang', () => assert.ok(had > 0));
   console.log(ok, 'ujian lulus');
 } finally { process.kill(-w.pid); pelayan.close(); smtp.close(); }

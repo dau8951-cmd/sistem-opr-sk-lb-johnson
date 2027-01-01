@@ -69,8 +69,11 @@ canvas{width:100%;height:auto;display:block;border-radius:12px}#b-gSlip{max-heig
 @media(max-width:480px){fieldset,.alat{grid-template-columns:minmax(0,1fr)}.jumlah .kad{padding:18px}.senarai li{padding:18px 16px;grid-template-columns:minmax(0,1fr)}.senarai .rm,.senarai .tag{text-align:left}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* senarai anak */
-.kecil{display:block;color:var(--soft);font-size:15px}.anak{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:12px}.anak button{min-height:52px;padding:10px 14px}#tambahAnak{margin-top:16px}
+.kecil{display:block;color:var(--soft);font-size:15px}.anak{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:12px}.anak button{min-height:52px;padding:10px 14px}.tambah{margin-top:16px}
 @media(max-width:480px){.anak{grid-template-columns:minmax(0,1fr) auto}.anak label:first-child{grid-column:1/-1}}
 .keluarga{color:var(--bl2);font-weight:700}
 nav a{white-space:nowrap}@media(max-width:480px){nav a{padding:12px 8px}}
 .masuk{max-width:460px;margin:clamp(20px,7vh,80px) auto}.masuk p{color:var(--soft);margin:8px 0 20px}.masuk form{display:grid;gap:18px}.masuk .err{color:var(--err);margin:0}#aPin,#pin{letter-spacing:.3em}
+.daftar{max-width:820px;margin:auto}.daftar .nota{margin-bottom:22px}#dPin,#kPin,#kKod{letter-spacing:.3em}#g-kod{letter-spacing:.08em;text-transform:uppercase}#g-kod::placeholder{letter-spacing:.08em}.tag.belum{color:var(--err)}
+@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px}nav a{white-space:normal;padding:8px 4px;font-size:14px;line-height:1.2;display:grid;place-items:center}}
+@media(max-width:480px){.daftar .medan{grid-template-columns:minmax(0,1fr)}}
