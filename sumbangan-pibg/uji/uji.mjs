@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { pelayan, fail, konflik, mesej, gagalWa } from './github-tiruan.mjs';
-await new Promise(r => pelayan.listen(9911, '127.0.0.1', r));
-const w = spawn('npx', ['wrangler', 'dev', '--port', '8799', '--persist-to', '/tmp/uji-pibg-' + Date.now(), '--var', 'WA_TOKEN:x', 'WA_PHONE_ID:1', 'WA_API:http://127.0.0.1:9911', 'GITHUB_TOKEN:token-ujian', 'KOD_BENDAHARI:kod-ujian-1234', 'GITHUB_API:http://127.0.0.1:9911'], { detached: true, stdio: 'ignore', env: { ...process.env, HTTP_PROXY: '', HTTPS_PROXY: '', http_proxy: '', https_proxy: '' } });
+import { smtp, peti, gagalEmel } from './emel-tiruan.mjs';
+await new Promise(r => pelayan.listen(9911, '127.0.0.1', r)); await new Promise(r => smtp.listen(9912, '127.0.0.1', r));
+const tunggu = async f => { for (let i = 0; i < 50 && !f(); i++) await new Promise(r => setTimeout(r, 100)); };
+const w = spawn('npx', ['wrangler', 'dev', '--port', '8799', '--persist-to', '/tmp/uji-pibg-' + Date.now(), '--var', 'WA_TOKEN:x', 'WA_PHONE_ID:1', 'WA_API:http://127.0.0.1:9911', 'GITHUB_TOKEN:token-ujian', 'GMAIL_USER:pibg@example.com', 'GMAIL_APP_PASSWORD:abcd efgh', 'SMTP_ALAMAT:127.0.0.1:9912', 'KOD_BENDAHARI:kod-ujian-1234', 'GITHUB_API:http://127.0.0.1:9911'], { detached: true, stdio: 'ignore', env: { ...process.env, HTTP_PROXY: '', HTTPS_PROXY: '', http_proxy: '', https_proxy: '' } });
 const U = 'http://127.0.0.1:8799';
 const minta = async (p, isi, kod = 'kod-ujian-1234') => { const r = await fetch(U + '/api/' + p, { method: isi ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + kod, ...(isi && { 'content-type': 'application/json' }) }, body: isi && JSON.stringify(isi) }); return { s: r.status, j: await r.json().catch(() => null) }; };
 const THN = new Date(Date.now() + 8 * 36e5).getUTCFullYear();
@@ -47,6 +49,21 @@ try {
   { const p = [...fail.keys()].find(p => p.startsWith('akaun/')), a = JSON.parse(fail.get(p)); fail.set(p, Buffer.from(JSON.stringify({ ...a, gagal: 4 }))); }
   await minta('masuk', { telefon: '0135550200', pin: '111222' }, ''); r = await minta('masuk', { telefon: '0135550200', pin: '482915' }, ''); semak('akaun dikunci selepas lima cubaan salah, PIN betul pun ditolak', () => { assert.equal(r.s, 403); assert.match(r.j.ralat, /dikunci/); });
   r = await minta('reset-pin/' + C, {}); const pinBaru = r.j.pin; r = await minta('masuk', { telefon: '0135550200', pin: pinBaru }, ''); semak('reset PIN membuka akaun', () => assert.equal(r.j.rekod.length, 1));
+  // Email
+  r = await minta('rekod', { ...b, emel: 'a@b.com>\r\nRCPT TO:<x@y.com' }); semak('alamat email jahat ditolak', () => assert.equal(r.s, 400));
+  r = await minta('bayar', { ...c, telefon: '014-555 0300', emel: 'Ibu@Example.com', ruj: 'E1' }, ''); const E = r.j.id; semak('borang dengan email diterima', () => assert.equal(r.j.emel, true));
+  semak('tiada email sebelum disahkan', () => assert.equal(peti.length, 0));
+  gagalEmel.ya = true; r = await minta('sahkan/' + E, { oleh: 'X' }); semak('email gagal, resit kekal sah', () => { assert.equal(r.j.status, 'sah'); assert.equal(r.j.hantarEmel, 'gagal'); });
+  gagalEmel.ya = false; r = await minta('hantar/' + E, {}); semak('resit dihantar ke email', () => { assert.equal(r.j.hantarEmel, 'dihantar'); assert.equal(peti[0].ke, 'ibu@example.com'); assert.ok(peti[0].teks.includes(`/?r=${E}.${r.j.kunci}`) && peti[0].teks.includes(r.j.resit)); });
+  await minta('hantar/' + E, {}); semak('email tak dihantar dua kali', () => assert.equal(peti.length, 1));
+  r = await minta('lupa', { telefon: '0199990000' }, ''); semak('nombor tanpa akaun dapat jawapan sama', () => assert.deepEqual([r.s, r.j], [200, { ok: true }]));
+  r = await minta('lupa', { telefon: '0145550300' }, ''); await tunggu(() => peti.length > 1); const kod = peti[1].teks.match(/anda: (\d{6})/)[1]; semak('kod dihantar ke email akaun', () => { assert.deepEqual(r.j, { ok: true }); assert.equal(peti[1].ke, 'ibu@example.com'); assert.ok(![...fail.values()].some(v => v.toString().includes(kod))); });
+  await minta('lupa', { telefon: '0145550300' }, ''); await new Promise(r => setTimeout(r, 800)); semak('kod kedua dalam 2 minit tak dihantar', () => assert.equal(peti.length, 2));
+  r = await minta('tukar-pin', { telefon: '0145550300', kod: kod === '111112' ? '111113' : '111112', pin: '830274' }, ''); semak('kod salah ditolak', () => assert.equal(r.s, 403));
+  r = await minta('tukar-pin', { telefon: '0145550300', kod, pin: '830274' }, ''); semak('kod betul menukar PIN', () => assert.equal(r.s, 200));
+  r = await minta('tukar-pin', { telefon: '0145550300', kod, pin: '830275' }, ''); semak('kod tak boleh diguna dua kali', () => assert.equal(r.s, 403));
+  r = await minta('masuk', { telefon: '0145550300', pin: '830274' }, ''); semak('log masuk dengan PIN baru', () => { assert.equal(r.j.rekod[0].id, E); assert.equal(r.j.emel, 'ibu@example.com'); });
+  await minta('reset-pin/' + E, {}); await minta('lupa', { telefon: '0145550300' }, ''); await new Promise(r => setTimeout(r, 800)); semak('reset bendahari membuang email akaun', () => assert.equal(peti.length, 2));
   let had = 0; for (let i = 0; i < 14; i++) had += (await minta('bayar', { laman: 'bot' }, '')).s === 429; semak('had cubaan borang', () => assert.ok(had > 0));
   console.log(ok, 'ujian lulus');
-} finally { process.kill(-w.pid); pelayan.close(); }
+} finally { process.kill(-w.pid); pelayan.close(); smtp.close(); }

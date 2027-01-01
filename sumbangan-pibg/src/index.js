@@ -2,10 +2,11 @@
 //   rekod/<id>.json   satu fail bagi setiap bayaran
 //   slip/<id>.jpg     gambar atau PDF slip
 //   resit/<no>.json   penanda supaya nombor resit tidak berulang
-//   akaun/<id>.json   PIN ibu bapa (cincang)
+//   akaun/<id>.json   PIN ibu bapa (cincang) dan email untuk tukar PIN
 //   cop.png           cop PIBG, dihantar kepada bendahari yang sudah log masuk sahaja
 import { hantarResit, nombor } from './hantar.js';
-import { idAkaun, semakPin, buatPin, pinSah, pinRawak } from './akaun.js';
+import { idAkaun, semakPin, buatPin, pinSah, pinRawak, mintaKod, guna } from './akaun.js';
+import { adaEmel, emelSah, emelResit, emelKod } from './emel.js';
 
 class Ralat extends Error { constructor(kod, pesan) { super(pesan); this.kod = kod; } }
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
@@ -64,7 +65,8 @@ function github(env) {
 }
 
 function semak(b) {
-  const r = { nama: satu(b.nama, 120), murid: satu(b.murid, 1300), hubungan: satu(b.hubungan, 30), telefon: satu(b.telefon, 20).replace(/[^\d+]/g, ''), tujuan: satu(b.tujuan, 120), sen: Number(b.sen), tarikh: satu(b.tarikh, 10), cara: satu(b.cara, 30), ruj: satu(b.ruj, 60) };
+  const r = { nama: satu(b.nama, 120), murid: satu(b.murid, 1300), hubungan: satu(b.hubungan, 30), telefon: satu(b.telefon, 20).replace(/[^\d+]/g, ''), tujuan: satu(b.tujuan, 120), sen: Number(b.sen), tarikh: satu(b.tarikh, 10), cara: satu(b.cara, 30), ruj: satu(b.ruj, 60), emel: satu(b.emel, 200).toLowerCase() };
+  if (r.emel && !emelSah(r.emel)) throw new Ralat(400, 'Alamat email tidak betul. Betulkan, atau biarkan kosong.');
   if (!r.nama) throw new Ralat(400, 'Isi nama pembayar.');
   if (!r.tujuan) throw new Ralat(400, 'Isi tujuan bayaran.');
   if (!Number.isInteger(r.sen) || r.sen <= 0 || r.sen > 1e8) throw new Ralat(400, 'Jumlah tidak sah.');
@@ -94,7 +96,8 @@ async function tambah(gh, b, sumber, akaun) {
 }
 // Simpan status penghantaran. Kalau commit ini gagal, resit tetap sah.
 async function hantar(gh, env, r, sha, asal) {
-  const baru = { ...r, hantar: await hantarResit(env, r, asal) };
+  const [wa, em] = await Promise.all([hantarResit(env, r, asal), r.emel && adaEmel(env) ? r.hantarEmel === 'dihantar' ? 'dihantar' : emelResit(env, r, asal) : '']);
+  const baru = { ...r, hantar: wa, hantarEmel: em };
   try { await gh.kemas(`rekod/${r.id}.json`, baru, sha, 'Hantar ' + r.resit); } catch (e) { console.error(e?.message); }
   return baru;
 }
@@ -116,7 +119,7 @@ async function sahkan(gh, env, id, oleh, asal) {
   throw new Ralat(503, 'Nombor resit sedang digunakan. Cuba lagi.');
 }
 
-async function laluan(req, env) {
+async function laluan(req, env, ctx) {
   const url = new URL(req.url), [, , apa, id] = url.pathname.split('/'), ip = req.headers.get('cf-connecting-ip') || 'tempatan';
   if (!env.GITHUB_TOKEN) throw new Ralat(503, 'Sistem belum siap dipasang: GITHUB_TOKEN belum diisi.');
   const gh = github(env);
@@ -136,12 +139,14 @@ async function laluan(req, env) {
       if (!pinSah(pin)) throw new Ralat(400, 'PIN mesti 6 digit dan bukan nombor mudah seperti 123456 atau 000000.');
       semak(b); semakSlip(b.slip); // pastikan borang betul sebelum akaun dicipta
       akaun = await idAkaun(b.telefon); await hadPin(env, akaun);
+      const emel = semak(b).emel, p = `akaun/${akaun}.json`;
       const s = await semakPin(gh, akaun, pin);
-      if (s.tiada) { if (!await gh.cipta(`akaun/${akaun}.json`, keB64(JSON.stringify(await buatPin(pin))), 'Akaun')) throw new Ralat(409, 'Cuba hantar sekali lagi.'); }
+      if (s.tiada) { if (!await gh.cipta(p, keB64(JSON.stringify({ ...await buatPin(pin), emel })), 'Akaun')) throw new Ralat(409, 'Cuba hantar sekali lagi.'); }
       else if (!s.ok) throw new Ralat(403, s.pesan.startsWith('Akaun') ? s.pesan : 'Nombor ini sudah ada PIN lain. Betulkan PIN, atau kosongkan untuk teruskan tanpa log masuk.');
+      else if (emel) { const a = await gh.baca(p); if (a.data.emel !== emel) await gh.kemas(p, { ...a.data, emel }, a.sha, 'Akaun'); } // PIN betul, jadi email boleh ditukar
     }
     const r = await tambah(gh, b, 'borang', akaun);
-    return json({ id: r.id, kunci: r.kunci, wa: !!((env.WA_TOKEN && env.WA_PHONE_ID) || env.WASENDER_KEY) }, 201);
+    return json({ id: r.id, kunci: r.kunci, wa: !!((env.WA_TOKEN && env.WA_PHONE_ID) || env.WASENDER_KEY), emel: !!r.emel && adaEmel(env) }, 201);
   }
   // Log masuk ibu bapa: hanya bayaran yang dihantar dengan PIN akaun itu dipaparkan.
   if (apa === 'masuk' && req.method === 'POST') {
@@ -150,7 +155,18 @@ async function laluan(req, env) {
     if (!nombor(b.telefon) || !/^\d{6}$/.test(pin)) throw new Ralat(400, 'Isi nombor telefon dan PIN 6 digit.');
     const akaun = await idAkaun(b.telefon); await hadPin(env, akaun);
     const s = await semakPin(gh, akaun, pin); if (!s.ok) throw new Ralat(403, s.pesan);
-    return json({ rekod: (await gh.semua()).filter(r => r.akaun === akaun).sort((a, b) => b.dicipta - a.dicipta).map(({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit }) => ({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit })) });
+    return json({ emel: (await gh.baca(`akaun/${akaun}.json`))?.data.emel || '', rekod: (await gh.semua()).filter(r => r.akaun === akaun).sort((a, b) => b.dicipta - a.dicipta).map(({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit }) => ({ id, kunci, nama, hubungan, murid, telefon, tujuan, sen, tarikh, status, resit })) });
+  }
+  // Lupa PIN. Jawapan sentiasa sama, jadi orang luar tak boleh tahu nombor mana yang ada akaun.
+  if ((apa === 'lupa' || apa === 'tukar-pin') && req.method === 'POST') {
+    if (!adaEmel(env)) throw new Ralat(503, 'Kod email belum diaktifkan. Minta bendahari reset PIN.');
+    if (env.HAD_BORANG && !(await env.HAD_BORANG.limit({ key: 'lupa' + ip })).success) throw new Ralat(429, 'Terlalu banyak cubaan. Tunggu seminit.');
+    const b = await badan(); if (!nombor(b.telefon)) throw new Ralat(400, 'Isi nombor telefon yang betul.');
+    const akaun = await idAkaun(b.telefon); await hadPin(env, 'kod' + akaun);
+    if (apa === 'lupa') { ctx.waitUntil(mintaKod(gh, akaun, (ke, kod) => emelKod(env, ke, kod)).catch(e => console.error(e?.message))); return json({ ok: true }); }
+    if (!pinSah(String(b.pin || ''))) throw new Ralat(400, 'PIN baru mesti 6 digit dan bukan nombor mudah seperti 123456 atau 000000.');
+    if (!/^\d{6}$/.test(String(b.kod || '')) || !await guna(gh, akaun, String(b.kod), String(b.pin))) throw new Ralat(403, 'Kod salah atau sudah tamat. Minta kod baru kalau perlu.');
+    return json({ ok: true });
   }
   // Resit untuk ibu bapa: pautan ada kunci rawak 128-bit, jadi tak boleh diteka.
   if (apa === 'resit' && req.method === 'GET') {
@@ -180,7 +196,7 @@ async function laluan(req, env) {
     if (!ID.test(id || '')) throw new Ralat(404, 'Tidak dijumpai.');
     if (apa === 'sahkan') return json(await sahkan(gh, env, id, satu(b.oleh, 80), url.origin));
     const f = await gh.baca(`rekod/${id}.json`); if (!f) throw new Ralat(404, 'Rekod tidak dijumpai.');
-    if (apa === 'reset-pin') {
+    if (apa === 'reset-pin') { // email lama dibuang, supaya bekas pemegang akaun tak boleh ambil semula; diisi balik pada bayaran seterusnya
       if (!f.data.akaun) throw new Ralat(404, 'Bayaran ini tiada akaun ibu bapa.');
       const p = `akaun/${f.data.akaun}.json`, a = await gh.baca(p), pin = pinRawak(), baru = await buatPin(pin);
       if (a) await gh.kemas(p, baru, a.sha, 'Reset akaun'); else await gh.cipta(p, keB64(JSON.stringify(baru)), 'Reset akaun');
@@ -201,8 +217,8 @@ async function laluan(req, env) {
   throw new Ralat(404, 'Tidak dijumpai.');
 }
 export default {
-  async fetch(req, env) {
-    try { return await laluan(req, env); }
+  async fetch(req, env, ctx) {
+    try { return await laluan(req, env, ctx); }
     catch (e) { if (!(e instanceof Ralat)) console.error(e?.stack || e); return json({ ralat: e instanceof Ralat ? e.message : 'Ada masalah pada sistem. Cuba lagi sebentar.' }, e.kod || 500); }
   },
 };

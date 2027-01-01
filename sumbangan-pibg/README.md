@@ -10,7 +10,7 @@ Satu halaman untuk dua kegunaan: ibu bapa bayar dan hantar slip, bendahari semak
 |---|---|
 | Halaman (`public/`) dan API (`src/index.js`) | Repo ini, dijalankan oleh Cloudflare Workers |
 | Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, akaun `akaun/`, `cop.png` | Repo private `dau8951-cmd/data-pibg-sklbj` |
-| Token GitHub dan kod bendahari | Secret di Cloudflare sahaja |
+| Token GitHub, kod bendahari dan App Password Gmail | Secret di Cloudflare sahaja |
 
 ## Pasang
 
@@ -25,7 +25,21 @@ Token ada tarikh luput. Bila tamat, borang akan beralih kepada mesej WhatsApp se
 
 ## Resit automatik
 
-Selepas bendahari tekan *Sahkan*, resit terus muncul pada pautan peribadi ibu bapa (`/?r=...`). Ini berfungsi tanpa tetapan tambahan. Untuk hantar pautan itu ke WhatsApp secara automatik, tambah **satu** daripada dua saluran ini sebagai *Secret* di Cloudflare:
+Selepas bendahari tekan *Sahkan*, resit terus muncul pada pautan peribadi ibu bapa (`/?r=...`). Ini berfungsi tanpa tetapan tambahan.
+
+### Email melalui Gmail PIBG (percuma)
+
+Kalau ibu bapa isi email, resit dihantar terus ke situ. Email juga diguna untuk kod tukar PIN.
+
+1. Log masuk akaun Gmail PIBG dan hidupkan 2-Step Verification di https://myaccount.google.com/security.
+2. Buka https://myaccount.google.com/apppasswords, cipta satu App Password dan salin 16 huruf yang diberi.
+3. Di Cloudflare tambah dua *Secret*: `GMAIL_USER` (alamat Gmail PIBG penuh) dan `GMAIL_APP_PASSWORD` (16 huruf tadi).
+
+Jangan guna password Gmail biasa dan jangan simpan App Password dalam repo. Menukar password Gmail akan membatalkan App Password, jadi cipta yang baru selepas itu. Gmail mengehadkan sekitar 500 email sehari.
+
+### WhatsApp (pilihan, berbayar)
+
+Untuk hantar pautan itu ke WhatsApp secara automatik, tambah **satu** daripada dua saluran ini sebagai *Secret* di Cloudflare:
 
 | Saluran | Secret | Nota |
 |---|---|---|
@@ -38,11 +52,11 @@ Template Meta: nama `resit_pibg`, bahasa Malay (`ms`), kategori Utility.
 
 Butang jenis URL dinamik, teks "Lihat resit", alamat `https://ALAMAT-LAMAN-ANDA/?r={{1}}`.
 
-Kalau penghantaran gagal, resit tetap sah dan butang *Hantar semula* muncul pada rekod itu. "Sudah dihantar" bermaksud WhatsApp menerima permintaan, bukan bukti ibu bapa sudah membacanya.
+Kalau penghantaran gagal, resit tetap sah dan butang *Hantar semula* muncul pada rekod itu. "Sudah dihantar" bermaksud WhatsApp atau Gmail menerima permintaan, bukan bukti ibu bapa sudah membacanya.
 
 ## Log masuk ibu bapa
 
-Ibu bapa boleh tetapkan PIN 6 digit semasa hantar slip, kemudian log masuk di tab *Akaun saya* dengan nombor telefon dan PIN itu. Hanya bayaran yang dihantar dengan PIN tersebut dipaparkan. Lima cubaan salah mengunci akaun 15 minit, dan tempoh itu berganda bagi setiap cubaan salah seterusnya. Bendahari boleh tekan *Reset PIN* pada rekod ibu bapa itu. Nombor telefon tidak disahkan dengan OTP, jadi pastikan orang yang minta reset memang pemilik nombor.
+Ibu bapa boleh tetapkan PIN 6 digit semasa hantar slip, kemudian log masuk di tab *Akaun saya* dengan nombor telefon dan PIN itu. Hanya bayaran yang dihantar dengan PIN tersebut dipaparkan. Lima cubaan salah mengunci akaun 15 minit, dan tempoh itu berganda bagi setiap cubaan salah seterusnya. Kalau terlupa, ibu bapa tekan *Lupa PIN* dan terima kod melalui email akaun itu. Kod sah 15 minit, satu setiap 2 minit dan paling banyak lima sehari. Yang tiada email boleh minta bendahari tekan *Reset PIN* pada rekodnya. Reset oleh bendahari membuang email lama daripada akaun, dan email diisi semula pada bayaran seterusnya. Nombor telefon tidak disahkan dengan OTP, jadi pastikan orang yang minta reset memang pemilik nombor.
 
 ## Ubah tetapan
 
