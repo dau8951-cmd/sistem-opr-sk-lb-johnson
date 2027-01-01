@@ -5,7 +5,7 @@
   "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
   // Repo GitHub PRIVATE tempat rekod, slip dan cop disimpan
   "vars": {
-    "REPO": "dau8951-cmd/data-pibg-sklbj",
+    "REPO": "sekolah-5446-cm1-netizen/data-pibg-sklbj",
     "BRANCH": "main"
   },
   // Had cubaan bagi setiap alamat IP, dalam tempoh 60 saat

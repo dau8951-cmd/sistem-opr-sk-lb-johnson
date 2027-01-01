@@ -9,12 +9,12 @@ Satu halaman dengan tiga tab: *Daftar Akaun*, *Bendahari* dan *Guru Kelas*. Ibu 
 | Bahagian | Tempat |
 |---|---|
 | Halaman (`public/`) dan API (`src/index.js`) | Repo ini, dijalankan oleh Cloudflare Workers |
-| Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, akaun ibu bapa `akaun/`, akaun bendahari `bendahari/`, kod guru `guru.json`, `cop.png` | Repo private `dau8951-cmd/data-pibg-sklbj` |
+| Rekod `rekod/`, slip `slip/`, nombor resit `resit/`, akaun ibu bapa `akaun/`, akaun bendahari `bendahari/`, kod guru `guru.json`, `cop.png` | Repo private `sekolah-5446-cm1-netizen/data-pibg-sklbj` |
 | Token GitHub dan App Password Gmail | Secret di Cloudflare sahaja |
 
 ## Pasang
 
-1. **Token GitHub.** Buka https://github.com/settings/personal-access-tokens/new. Pilih *Only select repositories* dan pilih `data-pibg-sklbj` sahaja. Di bawah *Repository permissions*, tetapkan *Contents* kepada *Read and write*. Salin token.
+1. **Token GitHub.** Buka https://github.com/settings/personal-access-tokens/new semasa log masuk sebagai `sekolah-5446-cm1-netizen`, pemilik repo data. Pilih *Only select repositories* dan pilih `data-pibg-sklbj` sahaja. Di bawah *Repository permissions*, tetapkan *Contents* kepada *Read and write*. Salin token.
 2. **Cloudflare.** Di Workers & Pages pilih *Create application*, *GitHub*, kemudian repo ini. Nama Worker mesti `sumbangan-pibg-sklbj` dan *root directory* `sumbangan-pibg`. Pilih branch yang ada folder ini, kemudian *Save and Deploy*.
 3. **Secret.** Dalam *Settings*, *Variables and Secrets* Worker itu, tambah *Secret* `GITHUB_TOKEN` dengan token dari langkah 1. Kalau Gmail sudah sedia, tambah juga `GMAIL_USER` dan `GMAIL_APP_PASSWORD` (lihat bawah).
 4. **Daftar bendahari pertama serta-merta.** Buka alamat `workers.dev` yang diberi, pergi ke tab *Bendahari* dan daftar. Orang pertama yang mendaftar jadi bendahari, jadi buat ini sebelum sebarkan alamat itu.
