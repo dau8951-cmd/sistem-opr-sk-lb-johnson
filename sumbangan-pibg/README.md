@@ -60,9 +60,9 @@ Ibu bapa daftar sekali di tab *Daftar Akaun* dengan nama, semua anak, nombor tel
 
 ## Guru kelas
 
-Di tab *Bendahari*, buat satu kod bagi setiap kelas dan beri kepada guru kelas itu. Guru nampak nama murid kelasnya, status (sudah bayar, sedang disemak, belum bayar), tujuan dan tarikh sahaja. Nombor telefon, jumlah, slip dan resit tidak dipaparkan.
+Di tab *Bendahari*, isi nama semua kelas dalam *Senarai kelas*. Ibu bapa kemudian pilih kelas daripada senarai itu sahaja. Selagi senarai kosong, mereka taip sendiri. Selepas itu tekan *Buat kod guru* pada setiap kelas dan beri kod kepada guru kelas itu. Guru nampak nama murid kelasnya, status (sudah bayar, sedang disemak, belum bayar), tujuan dan tarikh sahaja. Nombor telefon, jumlah, slip dan resit tidak dipaparkan.
 
-Senarai dibina daripada akaun yang didaftar atau dikemas kini pada tahun semasa dan bayaran tahun semasa, jadi murid yang ibu bapanya belum daftar atau bayar tidak muncul. Ejaan huruf besar, kecil dan jarak pada nama kelas tidak penting, tetapi nama kelas mesti sama. Buat kod baru setiap awal tahun supaya kod lama terbatal.
+Senarai dibina daripada akaun yang didaftar atau dikemas kini pada tahun semasa dan bayaran tahun semasa, jadi murid yang ibu bapanya belum daftar atau bayar tidak muncul. Buat kod baru setiap awal tahun supaya kod lama terbatal.
 
 ## Ubah tetapan
 
